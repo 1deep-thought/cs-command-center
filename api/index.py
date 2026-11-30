@@ -23,6 +23,7 @@ from api._lib.mock import mock_accounts
 from api._lib.models import DataSourceName, RenewalsResponse, RenewalWindow
 from api._lib.renewals import build_renewals
 from api.accounts_routes import router as accounts_router
+from api.discovery_routes import router as discovery_router
 from api.pov_guest_routes import router as pov_guest_router
 from api.pov_item_routes import router as pov_item_router
 from api.pov_lock_routes import router as pov_lock_router
@@ -90,5 +91,6 @@ app.include_router(pov_router)  # carries its own require_delphina dependency
 app.include_router(pov_item_router)  # same
 app.include_router(pov_lock_router)  # same
 app.include_router(accounts_router)  # same
+app.include_router(discovery_router)  # same
 # The one router prospects (invited customer-side users) can use; see its docstring.
 app.include_router(pov_guest_router)

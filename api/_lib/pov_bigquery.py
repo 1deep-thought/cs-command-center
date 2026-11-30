@@ -37,6 +37,8 @@ POV_TABLES = frozenset(
         "vendor_user",
         "pov_member",
         "criterion_vote",
+        "discovery_session",
+        "discovery_note",
     }
 )
 
