@@ -34,3 +34,18 @@ export async function getGuestPlan(povId: string): Promise<GuestPlan | null> {
   if (!POV_ID.test(povId)) return null;
   return guestGet<GuestPlan>(`/povs/${povId}/plan`);
 }
+
+// ---- discovery sessions, for everyone in the room (staff and participants)
+
+const SESSION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** The session as it is right now, or null when this person has no place in it. */
+export async function getLiveSession(sessionId: string): Promise<import("@/types/discovery").LiveView | null> {
+  if (!SESSION_ID.test(sessionId)) return null;
+  return guestGet(`/discovery/${sessionId}/live`);
+}
+
+/** The sessions a participant takes part in (empty for Delphina staff, who have their own list). */
+export async function getMySessions(): Promise<import("@/types/discovery").MySession[]> {
+  return (await guestGet<import("@/types/discovery").MySession[]>("/discovery")) ?? [];
+}

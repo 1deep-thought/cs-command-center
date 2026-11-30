@@ -78,3 +78,95 @@ def test_discovery_is_for_delphina_staff_only(monkeypatch):
     app.dependency_overrides[get_discovery_repo] = lambda: Repo()
     anonymous = TestClient(app)
     assert anonymous.get(URL).status_code == 401 and anonymous.post(URL, json={"title": "x", "pov_id": "p1"}).status_code == 401
+
+
+# ------------------------------------------------------------------ the live run
+
+from api._lib.auth import require_user  # noqa: E402
+
+LIVE = "/api/py/guest/discovery"
+PRIYA = "priya@acme.example"
+
+
+def as_user(repo, email, kind):
+    """A signed-in person on the routes everyone in the room uses."""
+    who = Principal(email=email, is_admin=False, kind=kind)
+    app.dependency_overrides[require_user] = lambda: who
+    if kind == "delphina":
+        app.dependency_overrides[require_delphina] = lambda: who
+    else:
+        app.dependency_overrides.pop(require_delphina, None)  # the real check: a participant is not staff
+    app.dependency_overrides[get_discovery_repo] = lambda: repo
+    app.dependency_overrides[get_staff_check] = lambda: is_staff
+    return TestClient(app)
+
+
+def test_a_session_runs_with_staff_moving_the_hats_and_everyone_adding_points(monkeypatch):
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", "client-123")
+    for name in ("AUTH_DEV_EMAIL", "VERCEL", "VERCEL_ENV"):
+        monkeypatch.delenv(name, raising=False)
+    repo = Repo()
+    staff = as_user(repo, STAFF, "delphina")
+    sid = staff.post(URL, json={"title": "Claims discovery", "pov_id": "p1"}).json()["session_id"]
+    one = f"{URL}/{sid}"
+    staff.patch(one, json={"base_version": 1, "op_id": str(uuid4()), "participants": [{"email": PRIYA, "name": "Priya Rao"}]})
+
+    def press(action, step=None, version=None):
+        body = {"base_version": version or repo.get_session(sid)["version"], "op_id": str(uuid4()), "action": action}
+        return staff.post(f"{one}/run", json={**body, "step": step} if step else body)
+
+    assert press("goto", "white").json() == {"detail": "not_running"}
+    assert press("start").status_code == 204
+    assert press("goto", "white", version=1).json() == {"detail": "version_conflict"}
+    assert press("goto", "white").status_code == 204
+    assert staff.post(f"{one}/run", json={"base_version": 1, "op_id": str(uuid4()), "action": "goto"}).status_code == 422
+
+    # The participant sees the hat, adds a point, and never sees an email address.
+    priya = as_user(repo, PRIYA, "prospect")
+    mine = priya.get(LIVE)
+    assert [s["session_id"] for s in mine.json()] == [sid] and set(mine.json()[0]) == {"session_id", "title", "company_name", "status", "scheduled_at"}
+    assert "email" not in mine.text and STAFF not in mine.text and PRIYA not in mine.text
+    seen = priya.get(f"{LIVE}/{sid}/live").json()
+    assert (seen["status"], seen["step"], seen["me"]) == ("running", "white", {"name": "Priya Rao", "kind": "participant", "can_control": False})
+    note_id = str(uuid4())
+    add = {"note_id": note_id, "step": "white", "body": "Month-end close takes 9 days"}
+    assert priya.post(f"{LIVE}/{sid}/notes", json=add).status_code == 201
+    assert priya.post(f"{LIVE}/{sid}/notes", json=add).status_code == 201  # a retry adds nothing
+    assert priya.post(f"{LIVE}/{sid}/notes", json={**add, "note_id": str(uuid4()), "step": "black"}).json() == {"detail": "wrong_step"}
+    assert priya.post(f"{LIVE}/{sid}/notes", json={**add, "author_name": "Someone else"}).status_code == 422
+    live = priya.get(f"{LIVE}/{sid}/live").json()
+    assert [(n["body"], n["author_name"], n["mine"]) for n in live["notes"]] == [("Month-end close takes 9 days", "Priya Rao", True)]
+    assert PRIYA not in str(live) and STAFF not in str(live)
+
+    # No staff sign-in on the request: no hat controls, no staff pages. (That a signed-in
+    # non-staff person gets 403 from require_delphina is covered in test_auth_core.) No other session.
+    assert priya.post(f"{one}/run", json={"base_version": 9, "op_id": str(uuid4()), "action": "end"}).status_code == 401
+    assert priya.get(one).status_code == 401 and priya.get(URL).status_code == 401
+    assert priya.get(f"{LIVE}/nope/live").status_code == 404
+    stranger = as_user(repo, "stranger@acme.example", "prospect")
+    assert stranger.get(f"{LIVE}/{sid}/live").status_code == 404 and stranger.get(LIVE).json() == []
+    assert stranger.post(f"{LIVE}/{sid}/notes", json={**add, "note_id": str(uuid4())}).status_code == 404
+    assert stranger.delete(f"{LIVE}/{sid}/notes/{note_id}").status_code == 404
+
+    # Staff see the same room, can remove any point, and end the session.
+    staff = as_user(repo, STAFF, "delphina")
+    room = staff.get(f"{LIVE}/{sid}/live").json()
+    assert room["me"]["can_control"] is True and room["notes"][0]["mine"] is False
+    assert staff.delete(f"{LIVE}/{sid}/notes/{note_id}").status_code == 204
+    assert staff.get(f"{LIVE}/{sid}/live").json()["notes"] == []
+    assert press("end").status_code == 204
+    assert staff.post(f"{LIVE}/{sid}/notes", json={**add, "note_id": str(uuid4())}).json() == {"detail": "not_running"}
+
+
+def test_every_live_route_about_one_session_checks_the_callers_seat():
+    from tests.routes import api_routes
+
+    def guarded(dependant):
+        return any(getattr(d.call, "guards_discovery_session", False) or guarded(d) for d in dependant.dependencies)
+
+    seen = 0
+    for route in api_routes(app.routes):
+        if route.path.startswith(LIVE) and "{session_id}" in route.path:
+            seen += 1
+            assert guarded(route.dependant), route.path
+    assert seen >= 3

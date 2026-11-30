@@ -89,3 +89,64 @@ export interface SessionPatch {
   participants?: Participant[];
   minutes?: Record<StepKey, number>;
 }
+
+// ---- the live run (mirrors api/_lib/discovery_live.py)
+//
+// Everyone in the room (Delphina staff and the session's participants) re-reads LiveView every
+// few seconds from /api/guest/discovery/{id}/live. It carries no email addresses.
+
+/** One row of a participant's own list (GET /api/guest/discovery). */
+export interface MySession {
+  session_id: string;
+  title: string;
+  company_name: string;
+  status: SessionStatus;
+  scheduled_at: string | null;
+}
+
+export interface LiveNote {
+  note_id: string;
+  step: StepKey;
+  body: string;
+  author_name: string;
+  author_kind: "delphina" | "participant";
+  /** This person wrote it, so they may remove it. */
+  mine: boolean;
+  created_at: string;
+}
+
+export interface LiveView {
+  session_id: string;
+  title: string;
+  company_name: string;
+  framing_question: string | null;
+  status: SessionStatus;
+  /** The step everyone is on, while the session is running. */
+  step: StepKey | null;
+  step_started_at: string | null;
+  minutes: Record<StepKey, number>;
+  version: number;
+  facilitator_name: string;
+  participant_names: string[];
+  notes: LiveNote[];
+  /** The server's clock, for the countdown (screens' own clocks differ). */
+  server_time: string;
+  me: { name: string; kind: "delphina" | "participant"; can_control: boolean };
+}
+
+/** POST /api/guest/discovery/{id}/notes. 409 "not_running" | "wrong_step" | "full". A point goes
+ * under the step everyone is on (or the one just before it). */
+export interface NoteIn {
+  note_id: string;
+  step: StepKey;
+  body: string;
+}
+
+/** POST /api/discovery/{id}/run (Delphina staff). 409 "version_conflict"; 422 "already_started" |
+ * "not_running" | "not_finished". */
+export interface RunControl {
+  base_version: number;
+  op_id: string;
+  action: "start" | "goto" | "end" | "reopen";
+  step?: StepKey;
+}

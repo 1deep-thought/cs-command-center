@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -26,6 +27,7 @@ from api._lib.discovery import (
     remove_session,
     view,
 )
+from api._lib.discovery_live import RunControl, control
 from api._lib.pov_bigquery import CREDENTIALS_ENV
 from api.pov_routes import get_staff_check
 
@@ -94,3 +96,18 @@ def remove(
     base_version: Annotated[int, Query(ge=1)], op_id: Annotated[UUID, Query()],
 ):
     return _respond(remove_session(repo, session_id, base_version=base_version, op_id=op_id, actor=staff.email))
+
+
+@router.post("/{session_id}/run", status_code=204)
+def run(session_id: SessionId, body: RunControl, staff: Staff, repo: Repo):
+    """Start the session, move everyone to a step, end it or carry on. Anyone at Delphina.
+    409 "version_conflict" when someone else moved it first; 422 "already_started" |
+    "not_running" | "not_finished"."""
+    result = control(repo, session_id, body, staff.email, now=lambda: datetime.now(UTC))
+    if result.kind == "not_found":
+        raise HTTPException(status_code=404, detail="session_not_found")
+    if result.kind == "invalid":
+        raise HTTPException(status_code=422, detail=result.code)
+    if result.kind == "conflict":
+        raise HTTPException(status_code=409, detail="version_conflict")
+    return Response(status_code=204)

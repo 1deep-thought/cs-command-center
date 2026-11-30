@@ -99,14 +99,18 @@ def require_delphina(request: Request) -> Principal:
 def _is_invited(email: str) -> bool:
     """True when this email is a prospect on at least one PoV, by the same rule the guest routes
     use for one PoV (see pov_guest.ACCESS_SQL): a live invitation whose stakeholder is still on
-    the plan, active, and has this email."""
+    the plan, active, and has this email. Or when it is listed as a participant of a discovery
+    session (discovery_sql.participant_sql). One query for both."""
     from google.cloud import bigquery
 
+    from .discovery_sql import participant_sql
     from .pov_bigquery import get_pov_client, pov_table
     from .pov_guest import access_sql
 
     job = get_pov_client().query(
-        access_sql(pov_table("pov_member"), pov_table("stakeholder"), pov_table("pov"), one_pov=False) + " LIMIT 1",
+        "SELECT 1 FROM ("
+        + access_sql(pov_table("pov_member"), pov_table("stakeholder"), pov_table("pov"), one_pov=False)
+        + f") UNION ALL SELECT 1 FROM ({participant_sql(pov_table('discovery_session'))}) LIMIT 1",
         job_config=bigquery.QueryJobConfig(query_parameters=[bigquery.ScalarQueryParameter("email", "STRING", email)]),
     )
     return bool(list(job.result(timeout=3.0)))

@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation";
 const ITEMS = [
   { href: "/", label: "Renewals", staffOnly: true, match: (path: string) => path === "/" },
   { href: "/pov", label: "Proof of Value", staffOnly: false, match: (path: string) => path === "/pov" || path.startsWith("/pov/") },
-  { href: "/discovery", label: "Discovery", staffOnly: true, match: (path: string) => path === "/discovery" || path.startsWith("/discovery/") },
+  { href: "/discovery", label: "Discovery", staffOnly: false, match: (path: string) => path === "/discovery" || path.startsWith("/discovery/") },
 ] as const;
 // A prospect's pages mark <html data-guest> (see GuestMark): the Delphina-only tabs hide.
 // Cosmetic only: the server refuses those pages to a prospect either way.

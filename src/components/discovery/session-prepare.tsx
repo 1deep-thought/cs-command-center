@@ -250,7 +250,10 @@ export function SessionPrepare({ session: initial, invited }: { session: Session
             )}
             <span className={`${BADGE} border-zinc-200 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300`}>{STATUS_LABEL[session.status]}</span>
           </div>
-          <span className={`ml-auto text-xs ${pending > 0 ? MUTED : GOOD}`} aria-live="polite">
+          <Link href={`/discovery/${session.session_id}/run`} className={`ml-auto ${BUTTON} inline-flex items-center`}>
+            Open the session room
+          </Link>
+          <span className={`text-xs ${pending > 0 ? MUTED : GOOD}`} aria-live="polite">
             {pending > 0 ? `Saving ${pending === 1 ? "a change" : `${pending} changes`}…` : "All changes saved"}
           </span>
         </header>
@@ -371,7 +374,8 @@ export function SessionPrepare({ session: initial, invited }: { session: Session
             ) : null}
           </form>
           <p className={`text-xs ${MUTED}`}>
-            Participants will sign in with Google using this email to join the session. Delphina people don&apos;t need adding.
+            Participants sign in with Google using this email, then open the session room. Send them its link:
+            the address of the page behind &quot;Open the session room&quot;. Delphina people don&apos;t need adding.
           </p>
         </section>
 

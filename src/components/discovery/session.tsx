@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { NoAccessCard, SignInCard } from "@/components/auth/sign-in";
+import { redirect } from "next/navigation";
+import { SignInCard } from "@/components/auth/sign-in";
 import { CARD, LINK, MUTED } from "@/components/pov/layout";
 import { AuthRequiredError, NotAuthorizedError } from "@/lib/auth";
 import { getSession } from "@/lib/discovery-api";
@@ -11,14 +12,17 @@ import { SessionPrepare } from "./session-prepare";
 // inside <Suspense>.
 export async function DiscoverySession({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  let session: SessionView | null;
+  let session: SessionView | null = null;
+  let notStaff = false;
   try {
     session = await getSession(id);
   } catch (error) {
     if (error instanceof AuthRequiredError) return <SignInCard expired={error.expired} />;
-    if (error instanceof NotAuthorizedError) return <NoAccessCard />;
-    throw error;
+    if (!(error instanceof NotAuthorizedError)) throw error;
+    notStaff = true;
   }
+  // Preparing is Delphina's. Anyone else goes to the session's room, which checks their place in it.
+  if (notStaff) redirect(/^[A-Za-z0-9_-]{1,64}$/.test(id) ? `/discovery/${id}/run` : "/discovery");
   if (session === null) {
     return (
       <div className={CARD} role="alert">

@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .discovery_sql import COLUMNS, build_update
+from .discovery_sql import COLUMNS, build_live, build_note_insert, build_note_remove, build_update, participant_sql
 from .pov_bigquery import pov_table
 from .pov_repo import BigQueryPovRepo, _param
 
@@ -30,7 +30,7 @@ class BigQueryDiscoveryRepo(BigQueryPovRepo):
     def list_sessions(self) -> list[dict[str, Any]]:
         rows = self._run(
             f"SELECT {SELECT} FROM `{pov_table('discovery_session')}` WHERE deleted_at IS NULL "
-            "ORDER BY updated_at DESC LIMIT 200",
+            "ORDER BY updated_at DESC LIMIT 200",  # note_count here is the stored column; the run screen counts live
             [],
         )
         return [_row(r) for r in rows]
@@ -81,5 +81,44 @@ class BigQueryDiscoveryRepo(BigQueryPovRepo):
                 _param("session_id", "STRING", session_id), _param("base_version", "INT64", base_version),
                 _param("op_id", "STRING", op_id), _param("actor", "STRING", actor),
             ],
+            retry=True,
+        )
+
+    # -- the live run -----------------------------------------------------------------
+
+    def live(self, session_id: str) -> dict[str, Any] | None:
+        """The session row plus `notes` (every live point) and `server_time`, in one query."""
+        rows = self._run(
+            build_live(pov_table("discovery_session"), pov_table("discovery_note"), SELECT),
+            [_param("session_id", "STRING", session_id)],
+        )
+        if not rows:
+            return None
+        out = _row(rows[0])
+        out["notes"] = [dict(n) for n in out.get("notes") or []]
+        return out
+
+    def participant_sessions(self, email: str) -> list[dict[str, Any]]:
+        table = pov_table("discovery_session")
+        rows = self._run(
+            f"SELECT {SELECT} FROM `{table}` WHERE session_id IN ({participant_sql(table)}) ORDER BY updated_at DESC LIMIT 50",
+            [_param("email", "STRING", email.strip().lower())],
+        )
+        return [_row(r) for r in rows]
+
+    def add_note(self, *, session_id: str, note_id: str, step: str, body: str, email: str, name: str, kind: str) -> None:
+        self._run(
+            build_note_insert(pov_table("discovery_session"), pov_table("discovery_note")),
+            [_param(k, "STRING", v) for k, v in (
+                ("session_id", session_id), ("note_id", note_id), ("hat", step), ("body", body),
+                ("email", email.strip().lower()), ("name", name), ("kind", kind))],
+            retry=True,
+        )
+
+    def remove_note(self, *, session_id: str, note_id: str, email: str, own_only: bool) -> None:
+        self._run(
+            build_note_remove(pov_table("discovery_note"), own_only),
+            [_param("session_id", "STRING", session_id), _param("note_id", "STRING", note_id),
+             _param("email", "STRING", email.strip().lower())],
             retry=True,
         )

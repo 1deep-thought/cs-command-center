@@ -68,6 +68,29 @@ class FakeDiscovery:
         if row and row["version"] == base_version:
             del self.rows[session_id]
 
+    # -- the live run
+    def live(self, session_id):
+        row = self.get_session(session_id)
+        if row is None:
+            return None
+        notes = [dict(n) for n in getattr(self, "notes", []) if n["session_id"] == session_id and not n.get("deleted")]
+        return {**row, "notes": notes, "server_time": NOW}
+
+    def participant_sessions(self, email):
+        return [dict(r) for r in self.rows.values() if any(p["email"] == email for p in (r["board"] or {}).get("participants", []))]
+
+    def add_note(self, *, session_id, note_id, step, body, email, name, kind):
+        notes = self.__dict__.setdefault("notes", [])
+        if self.rows.get(session_id, {}).get("status") != "running" or any(n["note_id"] == note_id for n in notes):
+            return
+        notes.append({"session_id": session_id, "note_id": note_id, "hat": step, "body": body, "author_email": email,
+                      "author_name": name, "author_kind": kind, "created_at": NOW})
+
+    def remove_note(self, *, session_id, note_id, email, own_only):
+        for n in getattr(self, "notes", []):
+            if n["session_id"] == session_id and n["note_id"] == note_id and (not own_only or n["author_email"] == email):
+                n["deleted"] = True
+
 
 def made(repo=None, **fields):
     repo = repo or FakeDiscovery()
