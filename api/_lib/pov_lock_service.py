@@ -15,6 +15,7 @@ from uuid import UUID
 
 from .pov_models import PovOwnerView, Readiness, TransitionIn
 from .pov_guest import invited_stakeholders
+from .pov_votes import votes_view
 from .pov_rules import (
     DEFAULT_GO,
     DEFAULT_NO_GO,
@@ -32,6 +33,7 @@ APPLIED, MISSING, STALE = 1, 0, 2
 PARTS = ("pain_points", "stakeholders", "criteria", "links", "milestones")
 AGREED = "sponsor_agreed_seq"
 MEMBERS = "members"  # live pov_member rows: the assigned Account Executive and Solution Engineer
+VOTES = "votes"  # criterion_vote rows for the PoV
 AGREED_FIELD = "sponsor_agreed"  # change-log `field` of the row that records the Sponsor's agreement
 
 
@@ -124,6 +126,7 @@ def get_plan(repo: LockRepo, pov_id: str, actor: str, is_admin: bool = False) ->
     rows = _rows(parts)
     due = {m.get("kind"): m.get("due_date") for m in rows["milestones"]}
     estimate = investment(due.get("kickoff"), due.get("decision"), pov.start_date, pov.end_date)  # type: ignore[arg-type]
+    invited = invited_stakeholders(_members(parts), rows["stakeholders"])
     return {
         "pov": pov,
         **rows,
@@ -131,7 +134,11 @@ def get_plan(repo: LockRepo, pov_id: str, actor: str, is_admin: bool = False) ->
         "investment": estimate,
         "team": team_of(_members(parts)),
         # Stakeholders who can sign in to this plan (prospect users).
-        "access": sorted(invited_stakeholders(_members(parts), rows["stakeholders"])),
+        "access": sorted(invited),
+        "votes": votes_view(
+            status=pov.status, criteria=rows["criteria"], stakeholders=rows["stakeholders"],
+            invited=invited, rows=list(parts.get(VOTES) or []),  # type: ignore[call-overload]
+        ),
     }
 
 

@@ -8,9 +8,10 @@ from typing import Literal
 from .pov_bigquery import pov_table
 from .pov_item_repo import BigQueryItemRepo, _to_query_param
 from .pov_item_specs import CRITERION, MILESTONE, PAIN_POINT, STAKEHOLDER
-from .pov_lock_service import AGREED, AGREED_FIELD, MEMBERS, PARTS
+from .pov_lock_service import AGREED, AGREED_FIELD, MEMBERS, PARTS, VOTES
 from .pov_lock_sql import build_agreement_script, build_transition_script
 from .pov_repo import _json, _param
+from .pov_votes import OPEN_IN, build_vote_sql
 
 _PART_SPECS = (("pain_points", PAIN_POINT), ("stakeholders", STAKEHOLDER), ("criteria", CRITERION), ("milestones", MILESTONE))
 
@@ -39,6 +40,11 @@ def build_parts_query() -> str:
         f"ARRAY(SELECT AS STRUCT email, role, stakeholder_id FROM `{pov_table('pov_member')}` "
         f"WHERE pov_id = @pov_id AND removed_at IS NULL ORDER BY added_at LIMIT 50) AS {MEMBERS}"
     )
+    # Members' votes on the success criteria (pov_votes.py decides which of them count).
+    arrays.append(
+        f"ARRAY(SELECT AS STRUCT criterion_id, voter_email, kind, value FROM `{pov_table('criterion_vote')}` "
+        f"WHERE pov_id = @pov_id ORDER BY updated_at DESC, cast_at DESC LIMIT 1000) AS {VOTES}"
+    )
     return "SELECT\n  " + ",\n  ".join(arrays)
 
 
@@ -49,7 +55,24 @@ class BigQueryLockRepo(BigQueryItemRepo):
         parts: dict[str, object] = {part: [dict(item) for item in row.get(part) or []] for part in PARTS}
         parts[AGREED] = row.get(AGREED)
         parts[MEMBERS] = [dict(item) for item in row.get(MEMBERS) or []]
+        parts[VOTES] = [dict(item) for item in row.get(VOTES) or []]
         return parts
+
+    def write_vote(self, *, pov_id: str, criterion_id: str, email: str, kind: str, value: int | None) -> None:
+        """Save one member's vote on a criterion, or take it back (value None). One statement,
+        which itself refuses when that kind of vote is not open."""
+        sql = build_vote_sql(
+            vote_table=pov_table("criterion_vote"), pov_table=pov_table("pov"),
+            criterion_table=pov_table(CRITERION.table), clear=value is None,
+        )
+        params = [
+            _param("pov_id", "STRING", pov_id), _param("criterion_id", "STRING", criterion_id),
+            _param("email", "STRING", email.strip().lower()), _param("kind", "STRING", kind),
+            _param("status", "STRING", OPEN_IN[kind]),
+        ]
+        if value is not None:
+            params.append(_param("value", "INT64", value))
+        self._run(sql, params, retry=True)
 
     def write_transition(
         self,

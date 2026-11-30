@@ -12,6 +12,7 @@ import { ListFrame } from "./list-view";
 import { Criteria, LockedBanner, PainPoints, Stakeholders, Summary, Timeline } from "./sections";
 import { StatusBadge } from "./status-badge";
 import { usePlanStore } from "./use-plan-store";
+import { VotesMatrix, type Voting } from "./votes";
 
 // What a prospect (an invited customer-side user) sees. They read their plan, describe pain
 // points and success criteria until it locks, and nothing else. The server decides all of
@@ -83,6 +84,11 @@ export function GuestPlanClient({ plan: guest }: { plan: GuestPlan }) {
   // Pain points and success criteria are theirs to shape while the plan is being agreed.
   const edit = pov.status === "collaborating" ? editor : null;
   const showResults = pov.status === "locked" || pov.status === "decided";
+  const me = stakeholders.find((s) => (s as { me?: boolean }).me)?.stakeholder_id ?? null;
+  const votes = plan.votes;
+  // An invited member votes while a kind is open: importance before lock, outcome after.
+  const voting: Voting | null =
+    me && votes?.open ? { me, cast: (criterionId, kind, value) => editor.vote(criterionId, me, kind, value) } : null;
 
   return (
     <>
@@ -142,7 +148,7 @@ export function GuestPlanClient({ plan: guest }: { plan: GuestPlan }) {
           />
         </div>
       ) : null}
-      <LockedBanner pov={pov} criteria={criteria} guest />
+      <LockedBanner pov={pov} criteria={criteria} guest membersScore={votes?.members_score ?? null} />
       <Summary plan={plan} />
       <div className={SECTIONS}>
         <PainPoints items={pain_points} links={links} currency={pov.currency} edit={edit} state={null} guest />
@@ -155,7 +161,10 @@ export function GuestPlanClient({ plan: guest }: { plan: GuestPlan }) {
           state={null}
           showResults={showResults}
           guest
+          votes={votes}
+          voting={voting}
         />
+        {votes ? <VotesMatrix criteria={criteria} votes={votes} /> : null}
         <Stakeholders items={stakeholders} edit={null} state={null} guest />
         <Timeline items={milestones} edit={null} state={null} />
       </div>
@@ -163,7 +172,9 @@ export function GuestPlanClient({ plan: guest }: { plan: GuestPlan }) {
         <p className={`min-w-0 truncate text-[11px] leading-4 ${MUTED}`}>
           {edit
             ? "You can add and edit pain points and success criteria until the plan is locked. Changes save on Enter or when you leave a field"
-            : "This plan is locked, so it can no longer be changed"}
+            : voting
+              ? "The plan is locked. Vote on whether each success criterion was met"
+              : "This plan is locked, so it can no longer be changed"}
         </p>
         <SignOutButton variant="link" />
       </div>

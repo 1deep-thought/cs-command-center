@@ -10,6 +10,7 @@ from uuid import UUID
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
 
 from .pov_models import Investment, PovOwnerView, Readiness, Team
+from .pov_votes import Votes
 
 Text120 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Text300 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
@@ -306,3 +307,5 @@ class PlanView(BaseModel):
     team: Team = Team()
     # Ids of the stakeholders who can sign in to this plan as prospect users.
     access: list[str] = Field(default_factory=list)
+    # Prospect members' votes on the success criteria, and what they add up to.
+    votes: Votes | None = None

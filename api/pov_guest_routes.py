@@ -40,6 +40,7 @@ from api._lib.pov_guest import (
 from api._lib.pov_item_service import ItemResult, create_item, delete_item, patch_item
 from api._lib.pov_item_specs import CRITERION, PAIN_POINT, ItemSpec
 from api._lib.pov_lock_service import get_plan
+from api._lib.pov_votes import VoteIn, cast
 
 router = APIRouter(prefix="/api/py/guest", tags=["guest"], dependencies=[Depends(require_user)])
 
@@ -189,3 +190,23 @@ def remove_criterion(
     base_version: Annotated[int, Query(ge=1)], op_id: Annotated[UUID, Query()],
 ):
     return _remove(CRITERION, pov_id, item_id, base_version, op_id, user, repo)
+
+
+# ---- votes on success criteria: importance while the plan is being agreed, outcome once locked
+
+
+@router.post("/povs/{pov_id}/criteria/{item_id}/vote", status_code=204)
+def vote(pov_id: PovId, item_id: ItemId, body: VoteIn, user: User, repo: Repo, place: Place):
+    """This member's vote on one criterion (value null takes it back). 409 "voting_closed" when
+    that kind of vote is not open in the plan's status."""
+    result = cast(
+        status=str(place["status"]),
+        criterion=repo.get_item(CRITERION, pov_id, item_id),
+        body=body,
+        write=lambda value: repo.write_vote(pov_id=pov_id, criterion_id=item_id, email=user.email, kind=body.kind, value=value),
+    )
+    if result == "not_found":
+        raise HTTPException(status_code=404, detail="not_found")
+    if result == "closed":
+        return JSONResponse(status_code=409, content={"code": "voting_closed", "current": None})
+    return Response(status_code=204)

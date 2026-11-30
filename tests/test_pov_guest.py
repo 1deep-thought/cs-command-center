@@ -34,7 +34,13 @@ class FakeGuest(FakeItems):
         parts = {name: [] for name in PART_OF.values()}
         for (kind, _), row in self.items.items():
             parts[PART_OF[kind]].append(row)
-        return {**parts, "links": [], "sponsor_agreed_seq": None, "members": list(self.members)}
+        return {**parts, "links": [], "sponsor_agreed_seq": None, "members": list(self.members), "votes": list(getattr(self, "votes", []))}
+
+    def write_vote(self, *, pov_id, criterion_id, email, kind, value):
+        rows = [v for v in getattr(self, "votes", []) if (v["criterion_id"], v["voter_email"], v["kind"]) != (criterion_id, email, kind)]
+        if value is not None:
+            rows.append({"criterion_id": criterion_id, "voter_email": email, "kind": kind, "value": value})
+        self.votes = rows
 
     def guest_access(self, pov_id, email):
         if pov_id != "p1" or self.pov.status == "draft":

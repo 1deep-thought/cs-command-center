@@ -244,7 +244,10 @@ class BigQueryPovRepo:
         """This person's place on one PoV by the rule in pov_guest (live invitation, stakeholder
         still active with the same email, plan past draft), or None."""
         rows = self._run(
-            access_sql(pov_table("pov_member"), pov_table("stakeholder"), pov_table("pov"), one_pov=True) + " LIMIT 1",
+            access_sql(pov_table("pov_member"), pov_table("stakeholder"), pov_table("pov"), one_pov=True)
+            # One person, one place: if their email is on two stakeholder rows, the lowest id is
+            # theirs (pov_votes.votes_view uses the same rule).
+            + " ORDER BY s.stakeholder_id LIMIT 1",
             [_param("email", "STRING", email.strip().lower()), _param("pov_id", "STRING", pov_id)],
         )
         return dict(rows[0].items()) if rows else None

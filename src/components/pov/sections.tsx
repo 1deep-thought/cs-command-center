@@ -1,5 +1,7 @@
 "use client";
 
+import type { Votes } from "@/types/pov-votes";
+import { VoteLine, type Voting } from "./votes";
 import { useState, type ReactNode } from "react";
 import { CELL, KPI_CELL, KPI_FOOT, KPI_LABEL, KPI_VALUE, ROW, TABLE_FRAME } from "@/components/renewals/layout";
 import type { PovOwnerView, ReadinessCheck } from "@/types/pov";
@@ -219,7 +221,18 @@ export function Summary({ plan }: { plan: PlanView }) {
 }
 
 /** After lock: the score so far against the thresholds agreed at lock, and what they point to. */
-export function LockedBanner({ pov, criteria, guest = false }: { pov: PovOwnerView; criteria: Criterion[]; guest?: boolean }) {
+export function LockedBanner({
+  pov,
+  criteria,
+  guest = false,
+  membersScore = null,
+}: {
+  pov: PovOwnerView;
+  criteria: Criterion[];
+  guest?: boolean;
+  /** What the prospect members' outcome votes add up to, shown beside the recorded score. */
+  membersScore?: number | null;
+}) {
   if (pov.status !== "locked" && pov.status !== "decided") return null;
   const go = pov.go_threshold;
   const noGo = pov.no_go_threshold;
@@ -243,6 +256,7 @@ export function LockedBanner({ pov, criteria, guest = false }: { pov: PovOwnerVi
           {criteria.length - missing} of {criteria.length} criteria have a result
         </span>
       ) : null}
+      {membersScore !== null ? <span>Members&apos; score {membersScore} of 100</span> : null}
       <span>
         Go at {go ?? DASH} or more · No-go below {noGo ?? DASH}
       </span>
@@ -800,6 +814,8 @@ function CriterionRow({
   showResults,
   results,
   guest,
+  votes,
+  voting,
 }: {
   criterion: Criterion;
   links: CriterionLink[];
@@ -812,7 +828,10 @@ function CriterionRow({
   results: Edit;
   /** A prospect is editing: wording and target are theirs; weight, scorer, evidence and links are Delphina's. */
   guest: boolean;
+  votes: Votes | null;
+  voting: Voting | null;
 }) {
+  const suggested = votes?.by_criterion.find((v) => v.criterion_id === c.criterion_id)?.suggested_weight ?? null;
   const patch = (changes: Record<string, unknown>) => edit?.patch("criterion", c.criterion_id, changes);
   const full = guest ? null : edit; // the controls only Delphina has
   const removable = edit && (!guest || (c as Criterion & { mine?: boolean }).mine === true);
@@ -862,6 +881,7 @@ function CriterionRow({
             />
           ) : null}
         </span>
+        {votes ? <VoteLine criterionId={c.criterion_id} statement={c.statement} votes={votes} voting={voting} /> : null}
       </td>
       <td className={CELL}>
         {edit ? (
@@ -923,6 +943,11 @@ function CriterionRow({
           required
           className="text-right tabular-nums"
         />
+        {!showResults && suggested !== null && suggested !== c.weight_pct ? (
+          <span className={`block text-[11px] whitespace-nowrap ${MUTED}`} title="What the members' importance votes point to">
+            votes: {suggested}
+          </span>
+        ) : null}
       </td>
       {showResults ? (
         <ResultCells criterion={c} results={results} />
@@ -959,6 +984,8 @@ export function Criteria({
   showResults = false,
   results = null,
   guest = false,
+  votes = null,
+  voting = null,
 }: {
   items: Criterion[];
   links: CriterionLink[];
@@ -969,7 +996,22 @@ export function Criteria({
   showResults?: boolean;
   results?: Edit;
   guest?: boolean;
+  /** Members' votes, when the plan has people who can vote. */
+  votes?: Votes | null;
+  /** Set for a signed-in prospect member: they can cast votes. */
+  voting?: Voting | null;
 }) {
+  const full = guest ? null : edit;
+  const suggestions = (votes?.by_criterion ?? []).filter((v) => v.suggested_weight !== null);
+  const canApply =
+    full !== null && !showResults && items.length > 0 && suggestions.length === items.length &&
+    items.some((c) => suggestions.find((v) => v.criterion_id === c.criterion_id)?.suggested_weight !== c.weight_pct);
+  const applySuggested = () => {
+    for (const c of items) {
+      const weight = suggestions.find((v) => v.criterion_id === c.criterion_id)?.suggested_weight;
+      if (typeof weight === "number" && weight !== c.weight_pct) full?.patch("criterion", c.criterion_id, { weight_pct: weight });
+    }
+  };
   const columns = showResults ? RESULT_COLUMNS : CRITERIA_COLUMNS;
   const { score, missing } = planScore(items);
   const total = items.reduce((t, c) => t + c.weight_pct, 0);
@@ -988,6 +1030,11 @@ export function Criteria({
       </p>
     ) : (
       <p className="flex h-9 items-center justify-end border-t border-zinc-100 px-3 text-xs tabular-nums dark:border-zinc-800/70">
+        {canApply ? (
+          <button type="button" onClick={applySuggested} className={`mr-3 ${BUTTON}`} title="Set each weight to what the members' importance votes point to. Like any change to the plan, this means the Sponsor's agreement has to be recorded again.">
+            Use the weights the votes suggest
+          </button>
+        ) : null}
         <span>Total {total} / 100</span>
         <span className={`ml-1.5 ${left === 0 ? GOOD : left > 0 ? WARN : BAD}`}>
           · {left === 0 ? "fully allocated" : left > 0 ? `${left} left` : `over by ${-left}`}
@@ -1008,6 +1055,8 @@ export function Criteria({
           showResults={showResults}
           results={results}
           guest={guest}
+          votes={votes}
+          voting={voting}
         />
       ))}
       {edit ? (

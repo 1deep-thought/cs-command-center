@@ -178,4 +178,6 @@ export interface PlanView {
   team: import("./pov").Team;
   /** Ids of the stakeholders who can sign in to this plan as prospect users. */
   access: string[];
+  /** Prospect members' votes on the success criteria, and what they add up to. */
+  votes: import("./pov-votes").Votes | null;
 }

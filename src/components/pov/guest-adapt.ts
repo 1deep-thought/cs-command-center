@@ -42,5 +42,6 @@ export function guestToPlan(data: unknown): PlanView {
     investment: g.investment ? { ...g.investment, days: null, se_hours: null, ae_hours: null } : null,
     team: g.team,
     access: [],
+    votes: g.votes ?? null,
   } as unknown as PlanView;
 }

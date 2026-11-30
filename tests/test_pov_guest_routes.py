@@ -194,6 +194,42 @@ def test_after_lock_a_prospect_changes_nothing():
     assert c.get(f"{GUEST}/povs/p1/plan").json()["can_edit"] is False
 
 
+def test_a_member_votes_on_importance_before_lock_and_on_the_outcome_after():
+    repo, sid = seeded()
+    c = as_prospect(repo)
+    crit = next(v for (k, _), v in repo.items.items() if k == "criterion")
+    url = f"{GUEST}/povs/p1/criteria/{crit['criterion_id']}/vote"
+    assert c.post(url, json={"kind": "importance", "value": 3}).status_code == 204
+    assert c.post(url, json={"kind": "importance", "value": 2}).status_code == 204  # changed their mind
+    early = c.post(url, json={"kind": "outcome", "value": 100})
+    assert early.status_code == 409 and early.json()["code"] == "voting_closed"
+    assert c.post(url, json={"kind": "importance", "value": 7}).status_code == 422
+    assert c.post(url, json={"kind": "importance", "value": 3, "voter_email": STAFF}).status_code == 422
+    assert c.post(f"{GUEST}/povs/p1/criteria/nope/vote", json={"kind": "importance", "value": 3}).status_code == 404
+    assert c.post(f"{GUEST}/povs/p2/criteria/{crit['criterion_id']}/vote", json={"kind": "importance", "value": 3}).status_code == 404
+    votes = c.get(f"{GUEST}/povs/p1/plan").json()["votes"]
+    assert votes["votes"] == [{"criterion_id": crit["criterion_id"], "stakeholder_id": sid, "kind": "importance", "value": 2}]
+    assert votes["open"] == "importance" and PROSPECT not in str(votes)
+
+    repo.pov = repo.pov.model_copy(update={"status": "locked"})
+    assert c.post(url, json={"kind": "importance", "value": 1}).status_code == 409
+    assert c.post(url, json={"kind": "outcome", "value": 50}).status_code == 204
+    assert c.get(f"{GUEST}/povs/p1/plan").json()["votes"]["members_score"] == 50.0
+    assert c.post(url, json={"kind": "outcome", "value": None}).status_code == 204  # taken back
+    assert [v["kind"] for v in c.get(f"{GUEST}/povs/p1/plan").json()["votes"]["votes"]] == ["importance"]
+    repo.pov = repo.pov.model_copy(update={"status": "decided"})
+    assert c.post(url, json={"kind": "outcome", "value": 100}).status_code == 409
+
+
+def test_delphina_staff_cannot_vote():
+    repo, _ = seeded()
+    app.dependency_overrides[require_user] = lambda: Principal(email=STAFF, is_admin=True)
+    app.dependency_overrides[get_guest_repo] = lambda: repo
+    crit = next(v for (k, _), v in repo.items.items() if k == "criterion")
+    r = TestClient(app).post(f"{GUEST}/povs/p1/criteria/{crit['criterion_id']}/vote", json={"kind": "importance", "value": 3})
+    assert r.status_code == 404 and not getattr(repo, "votes", [])
+
+
 # ------------------------------------------------------------------ inviting (staff routes)
 
 

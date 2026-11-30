@@ -41,6 +41,7 @@ from .pov_items import (
     ValueSource,
 )
 from .pov_models import PovDecision, PovStatus, Team
+from .pov_votes import Votes
 
 GUEST_STATUSES = ("collaborating", "locked", "decided")  # never 'draft'
 
@@ -168,6 +169,8 @@ class GuestPlan(_Guest):
     milestones: list[GuestMilestone]
     investment: GuestInvestment | None
     team: Team  # their Delphina contacts
+    # Members' votes on the success criteria: voters by stakeholder and name, never by email.
+    votes: Votes | None = None
     can_edit: bool  # pain points and success criteria, until the plan locks
 
 
@@ -224,6 +227,7 @@ def guest_plan(plan: dict[str, Any], *, email: str, stakeholder_id: str) -> Gues
         milestones=[GuestMilestone(**_pick(r, _MILESTONE)) for r in plan["milestones"]],
         investment=GuestInvestment(total_minor=investment["total_minor"], currency=investment["currency"]) if investment else None,
         team=Team(**plan.get("team", {})),
+        votes=plan.get("votes"),
         can_edit=pov["status"] == "collaborating",
     )
 

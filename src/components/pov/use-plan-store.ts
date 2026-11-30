@@ -1,5 +1,6 @@
 "use client";
 
+import type { VoteKind } from "@/types/pov-votes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PovOwnerView, Team } from "@/types/pov";
 import type { PlanView } from "@/types/pov-items";
@@ -51,6 +52,8 @@ export interface Editor {
   setTeam(changes: Partial<Team>): void;
   /** Let a stakeholder sign in to this plan as a prospect user (true), or take that away (false). */
   setAccess(stakeholderId: string, on: boolean): void;
+  /** A prospect member's own vote on a criterion (null takes it back). `me`: their stakeholder id. */
+  vote(criterionId: string, me: string, kind: VoteKind, value: number | null): void;
   warn(text: string): void;
 }
 
@@ -77,6 +80,7 @@ const CONFLICT_TEXT: Record<string, string> = {
   owner_only: "only the plan's owner or an admin can hand it over.",
   limit_reached: "this plan already has the maximum number.",
   duplicate_kind: "that date is already set.",
+  voting_closed: "voting on that is closed now.",
 };
 
 async function refusal(res: Response): Promise<string> {
@@ -424,6 +428,20 @@ export function usePlanStore(initial: PlanView, options?: StoreOptions) {
             on
               ? { method: "POST", path: `/stakeholders/${stakeholderId}/access`, body: { op_id: opId } }
               : { method: "DELETE", path: `/stakeholders/${stakeholderId}/access?op_id=${opId}` },
+        });
+      },
+      vote(criterionId, me, kind, value) {
+        // Shown at once; the averages and the members' score follow when the plan is re-read.
+        update((p) => {
+          if (!p.votes) return p;
+          const others = p.votes.votes.filter((v) => !(v.criterion_id === criterionId && v.stakeholder_id === me && v.kind === kind));
+          const votes = value === null ? others : [...others, { criterion_id: criterionId, stakeholder_id: me, kind, value }];
+          return { ...p, votes: { ...p.votes, votes } };
+        });
+        enqueue({
+          key: `vote:${criterionId}:${kind}:${edits.current}`,
+          what: "your vote",
+          request: () => ({ method: "POST", path: `/criteria/${criterionId}/vote`, body: { kind, value } }),
         });
       },
       warn: (text) => setNotice(text),

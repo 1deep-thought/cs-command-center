@@ -97,6 +97,8 @@ export interface GuestPlan {
   investment: { total_minor: number; currency: "USD" } | null;
   /** Their Delphina contacts. */
   team: Team;
+  /** Members' votes on the success criteria (voters by stakeholder and name, never by email). */
+  votes: import("./pov-votes").Votes | null;
   /** Pain points and success criteria, until the plan locks. */
   can_edit: boolean;
 }

@@ -9,6 +9,7 @@ import type { AccountOption } from "./plan-details";
 import { PlanHeader } from "./plan-header";
 import { Criteria, LockedBanner, PainPoints, Stakeholders, Summary, Timeline, type SectionState } from "./sections";
 import { usePlanStore } from "./use-plan-store";
+import { VotesMatrix } from "./votes";
 
 /** The plan page body. Holds the plan in the browser so edits show at once and save in the background. */
 export function PlanClient({
@@ -91,7 +92,7 @@ export function PlanClient({
           />
         </div>
       ) : null}
-      <LockedBanner pov={pov} criteria={criteria} />
+      <LockedBanner pov={pov} criteria={criteria} membersScore={plan.votes?.members_score ?? null} />
       <Summary plan={plan} />
       {/* Value, then proof, then who signs, then when: the order the conversation runs in. */}
       <div className={SECTIONS}>
@@ -105,7 +106,9 @@ export function PlanClient({
           state={state("criteria", "links")}
           showResults={showResults}
           results={results}
+          votes={plan.votes ?? null}
         />
+        {plan.votes ? <VotesMatrix criteria={criteria} votes={plan.votes} /> : null}
         <Stakeholders
           items={stakeholders}
           edit={edit}
