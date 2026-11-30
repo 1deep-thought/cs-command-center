@@ -104,6 +104,19 @@ export interface StaffMember {
 
 /** Delphina's planned team time on a PoV, as money: weeks from kickoff to decision x standard
  * weekly hours per role x one standard hourly value. An estimate, worked out on the server. */
+/** The short summary at the top of the readout. GET /{id}/readout-summary: the plain template.
+ * POST: written up by the language model (plan editors only, 403 "not_assigned"); comes back as
+ * the template when the model's text can't be used. 409 "not_locked" before the plan is locked.
+ * The sentences about the decision are always written by the server, never by the model.
+ * Mirrors ReadoutSummary in api/_lib/pov_readout.py. */
+export interface ReadoutSummary {
+  text: string;
+  /** "ai": written by a language model from the plan's facts and checked against them. */
+  source: "ai" | "template";
+  /** The plan is locked but the decision is not recorded yet. */
+  interim: boolean;
+}
+
 export interface Investment {
   /** days and the hours are null in a prospect's copy: they see the total only. */
   days: number | null;

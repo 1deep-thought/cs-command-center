@@ -1,5 +1,5 @@
 import "server-only";
-import type { PovListItem } from "@/types/pov";
+import type { PovListItem, ReadoutSummary } from "@/types/pov";
 import type { PlanView } from "@/types/pov-items";
 import { apiBase } from "./api";
 import { AuthRequiredError, NotAuthorizedError, getIdToken } from "./auth";
@@ -28,6 +28,12 @@ const POV_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export async function getPlan(povId: string): Promise<PlanView | null> {
   if (!POV_ID.test(povId)) return null;
   return povGet<PlanView>(`/${povId}/plan`);
+}
+
+/** The readout's summary as the plain template (no AI call). Null when there is no such PoV. */
+export async function getReadoutSummary(povId: string): Promise<ReadoutSummary | null> {
+  if (!POV_ID.test(povId)) return null;
+  return povGet<ReadoutSummary>(`/${povId}/readout-summary`);
 }
 
 /** The signed-in person's email, read from the sign-in token WITHOUT verifying it. Only for

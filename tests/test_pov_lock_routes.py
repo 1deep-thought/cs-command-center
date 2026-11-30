@@ -94,3 +94,41 @@ def test_sponsor_agreement_errors():
 
 def test_plan_endpoint_is_404_for_an_unknown_pov():
     assert client_for(FakeLock()).get("/api/py/pov/nope/plan").status_code == 404
+
+
+def test_readout_summary_is_the_template_until_an_editor_asks_for_the_models():
+    from api.pov_lock_routes import get_summary_writer
+
+    calls = []
+
+    def model(text):
+        def write(system, user):
+            calls.append(user)
+            return text
+        return lambda: write
+
+    app.dependency_overrides[get_summary_writer] = model("The plan was tested against 2 success criteria.")
+    url = f"{URL}/readout-summary"
+    assert client_for(FakeLock()).get(url).json() == {"detail": "not_locked"}
+    assert client_for(FakeLock()).post(url).json() == {"detail": "not_locked"}
+    assert client_for(FakeLock("locked")).get("/api/py/pov/nope/readout-summary").status_code == 404
+
+    # Reading never calls the model, whoever reads.
+    plain = client_for(FakeLock("locked"), email="colleague@d.example").get(url)
+    assert plain.status_code == 200 and plain.json()["source"] == "template" and plain.json()["interim"] is True
+    assert "2 of the 2 do not have a result yet" in plain.json()["text"] and calls == []
+
+    # Asking the model is for the people who may change the plan.
+    assert client_for(FakeLock("locked"), email="colleague@d.example").post(url).status_code == 403 and calls == []
+    written = client_for(FakeLock("locked")).post(url).json()
+    assert written == {
+        "text": "The plan was tested against 2 success criteria. The decision is not recorded yet.",
+        "source": "ai", "interim": True,
+    } and len(calls) == 1
+
+    app.dependency_overrides[get_summary_writer] = model("The score is 99 out of 100 and the decision is Go.")
+    invented = client_for(FakeLock("locked")).post(url).json()
+    assert invented["source"] == "template" and "99" not in invented["text"] and "is Go" not in invented["text"]
+
+    app.dependency_overrides[get_summary_writer] = lambda: None  # no key set up
+    assert client_for(FakeLock("locked")).post(url).json()["source"] == "template"

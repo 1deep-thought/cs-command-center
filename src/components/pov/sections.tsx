@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { Votes } from "@/types/pov-votes";
 import { VoteLine, type Voting } from "./votes";
 import { useState, type ReactNode } from "react";
@@ -233,6 +234,7 @@ export function LockedBanner({
   /** What the prospect members' outcome votes add up to, shown beside the recorded score. */
   membersScore?: number | null;
 }) {
+  const readout = guest ? null : `/pov/${pov.pov_id}/readout`;
   if (pov.status !== "locked" && pov.status !== "decided") return null;
   const go = pov.go_threshold;
   const noGo = pov.no_go_threshold;
@@ -268,6 +270,11 @@ export function LockedBanner({
             ? "Plan locked. Delphina records a result for each criterion, then the decision"
             : "Plan locked. Enter a result for each criterion, then record the decision"}
       </span>
+      {readout ? (
+        <Link href={readout} className={`ml-auto ${BUTTON} inline-flex items-center`}>
+          Generate readout
+        </Link>
+      ) : null}
     </p>
   );
 }

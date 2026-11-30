@@ -22,7 +22,7 @@ const ACTIVE = "border-zinc-200 bg-white font-medium text-zinc-900 dark:border-z
 
 function Bar({ path }: { path: string | null }) {
   return (
-    <div className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/60">
+    <div className="border-b border-zinc-200 bg-zinc-50 print:hidden dark:border-zinc-800 dark:bg-zinc-900/60">
       <div className="mx-auto flex h-11 w-full max-w-[1440px] items-center gap-6 px-6">
         <span className="text-[13px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">CS Command Center</span>
         <nav aria-label="Main" className="flex items-center gap-1">

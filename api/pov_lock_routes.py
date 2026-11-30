@@ -12,6 +12,8 @@ from api._lib.auth import require_delphina
 from api._lib.auth_core import Principal
 from api._lib.pov_access import editor_of
 from api._lib.pov_bigquery import CREDENTIALS_ENV
+from api._lib.pov_readout import READOUT_STATUSES, ReadoutSummary, summarize
+from api._lib.pov_readout_model import writer
 from api._lib.pov_items import PlanView
 from api._lib.pov_lock_service import (
     LockRepo,
@@ -69,6 +71,36 @@ def read_plan(pov_id: PovId, staff: Staff, repo: Repo):
     if plan is None:
         raise HTTPException(status_code=404, detail="pov_not_found")
     return plan
+
+
+def get_summary_writer():
+    """The language model behind the readout summary, or None when it is not set up.
+    Overridden in tests, so they never call out."""
+    return writer()
+
+
+def _readout_plan(repo: LockRepo, pov_id: str, staff: Principal) -> dict[str, object]:
+    plan = get_plan(repo, pov_id, staff.email, staff.is_admin)
+    if plan is None:
+        raise HTTPException(status_code=404, detail="pov_not_found")
+    if plan["pov"].status not in READOUT_STATUSES:  # type: ignore[union-attr]
+        raise HTTPException(status_code=409, detail="not_locked")
+    return plan
+
+
+@router.get("/{pov_id}/readout-summary", response_model=ReadoutSummary)
+def read_readout_summary(pov_id: PovId, staff: Staff, repo: Repo):
+    """The short summary at the top of the readout, as the plain template: free, for anyone at
+    Delphina who can read the plan. Only once the plan is locked."""
+    return summarize(_readout_plan(repo, pov_id, staff), None)
+
+
+@router.post("/{pov_id}/readout-summary", response_model=ReadoutSummary)
+def write_readout_summary(pov_id: PovId, staff: Editor, repo: Repo, write: Annotated[object, Depends(get_summary_writer)]):
+    """The same summary written up by the language model (each call costs money, so it is for
+    the people who may change the plan, and only when they ask). The model never states the
+    decision; its text is used only if it sticks to the plan's facts, else the template comes back."""
+    return summarize(_readout_plan(repo, pov_id, staff), write)  # type: ignore[arg-type]
 
 
 def _refusal(result: TransitionResult):

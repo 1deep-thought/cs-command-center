@@ -50,3 +50,12 @@ POV_AE_HOURS_PER_WEEK: Final = 3  # Account Executive
 POV_HOURLY_VALUE_MINOR: Final = 150_00  # USD cents per hour, both roles
 POV_INVESTMENT_CURRENCY: Final = "USD"
 POV_INVESTMENT_MAX_DAYS: Final = 60  # the longest kickoff-to-decision a plan may lock with
+
+# Readout: the AI-written executive summary. The key comes from the environment only
+# (ANTHROPIC_API_KEY); without it the readout uses the plain template summary.
+POV_READOUT_MODEL_ENV: Final = "POV_READOUT_MODEL"  # optional override of the model below
+POV_READOUT_MODEL: Final = "claude-sonnet-5-5"
+POV_READOUT_MAX_TOKENS: Final = 400
+# Well inside the function's 30 s limit (vercel.json), with no retry: a slow model means the
+# template summary, never a failed page.
+POV_READOUT_TIMEOUT_S: Final = 12.0
