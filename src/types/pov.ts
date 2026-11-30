@@ -105,9 +105,10 @@ export interface StaffMember {
 /** Delphina's planned team time on a PoV, as money: weeks from kickoff to decision x standard
  * weekly hours per role x one standard hourly value. An estimate, worked out on the server. */
 export interface Investment {
-  days: number;
-  se_hours: number;
-  ae_hours: number;
+  /** days and the hours are null in a prospect's copy: they see the total only. */
+  days: number | null;
+  se_hours: number | null;
+  ae_hours: number | null;
   total_minor: number;
   currency: "USD";
 }

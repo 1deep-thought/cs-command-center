@@ -34,9 +34,9 @@ def build_parts_query() -> str:
         f"(SELECT MAX(seq) FROM `{pov_table('pov_change_log')}` WHERE pov_id = @pov_id "
         f"AND item_kind = 'pov' AND field = '{AGREED_FIELD}') AS {AGREED}"
     )
-    # Who at Delphina runs the plan (assigned Account Executive and Solution Engineer).
+    # Everyone on the plan: the assigned Account Executive and Solution Engineer, and invited prospects.
     arrays.append(
-        f"ARRAY(SELECT AS STRUCT email, role FROM `{pov_table('pov_member')}` "
+        f"ARRAY(SELECT AS STRUCT email, role, stakeholder_id FROM `{pov_table('pov_member')}` "
         f"WHERE pov_id = @pov_id AND removed_at IS NULL ORDER BY added_at LIMIT 50) AS {MEMBERS}"
     )
     return "SELECT\n  " + ",\n  ".join(arrays)

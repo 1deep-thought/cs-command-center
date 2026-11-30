@@ -28,6 +28,7 @@ LOG_COLUMNS = (
 )
 NO_LIMIT = 1_000_000
 EDITABLE = ("draft", "collaborating")
+ACTOR_KINDS = frozenset({"delphina", "prospect"})
 KNOWN_STATUSES = frozenset({"draft", "collaborating", "locked", "decided"})
 
 
@@ -56,11 +57,14 @@ def build_write_script(
     cascade_tables: dict[str, str] | None = None,
     expected_seq: int | None = None,
     statuses: tuple[str, ...] = EDITABLE,
+    actor_kind: str = "delphina",
 ) -> tuple[str, list[Param]]:
     """`statuses`: the plan statuses this write is allowed in (from code, never from a request)."""
     if not statuses or not set(statuses) <= KNOWN_STATUSES:
         raise ValueError(f"unknown statuses: {statuses}")
     status_list = ", ".join(f"'{s}'" for s in statuses)
+    if actor_kind not in ACTOR_KINDS:  # written into the change log; from code, never from a request
+        raise ValueError(f"unknown actor kind: {actor_kind}")
     fields = sorted(values)
     unknown = set(fields) - set(spec.fields)
     if unknown:
@@ -139,7 +143,7 @@ def build_write_script(
             # One log row per link that goes away, so history can be rebuilt from the log alone.
             cascade += (
                 f"    INSERT INTO `{log_table}` ({LOG_COLUMNS})\n"
-                f"      SELECT l.pov_id, p.seq, @op_id, @actor, 'delphina', 'criterion_link', l.criterion_id, 'link_removed', "
+                f"      SELECT l.pov_id, p.seq, @op_id, @actor, '{actor_kind}', 'criterion_link', l.criterion_id, 'link_removed', "
                 "l.pain_point_id, NULL, 'all', CURRENT_TIMESTAMP()\n"
                 f"      FROM `{qualified}` l JOIN `{pov_table}` p ON p.pov_id = l.pov_id\n"
                 f"      WHERE l.pov_id = @pov_id AND l.{column} = @item_id AND l.deleted_at IS NULL;\n"
@@ -167,7 +171,7 @@ IF @@row_count = 1 THEN
   {child}
   IF @@row_count = 1 THEN
 {cascade}    INSERT INTO `{log_table}` ({LOG_COLUMNS})
-      SELECT p.pov_id, p.seq, @op_id, @actor, 'delphina', @item_kind, @item_id, @fields, @old_json, @new_json, 'all', CURRENT_TIMESTAMP()
+      SELECT p.pov_id, p.seq, @op_id, @actor, '{actor_kind}', @item_kind, @item_id, @fields, @old_json, @new_json, 'all', CURRENT_TIMESTAMP()
       FROM `{pov_table}` p WHERE p.pov_id = @pov_id;
     SET result = 1;
   ELSE

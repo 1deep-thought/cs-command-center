@@ -14,6 +14,7 @@ from typing import Literal, Protocol
 from uuid import UUID
 
 from .pov_models import PovOwnerView, Readiness, TransitionIn
+from .pov_guest import invited_stakeholders
 from .pov_rules import (
     DEFAULT_GO,
     DEFAULT_NO_GO,
@@ -129,6 +130,8 @@ def get_plan(repo: LockRepo, pov_id: str, actor: str, is_admin: bool = False) ->
         "readiness": _readiness(pov, parts, actor, is_admin),
         "investment": estimate,
         "team": team_of(_members(parts)),
+        # Stakeholders who can sign in to this plan (prospect users).
+        "access": sorted(invited_stakeholders(_members(parts), rows["stakeholders"])),
     }
 
 

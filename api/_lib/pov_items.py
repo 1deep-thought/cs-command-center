@@ -304,3 +304,5 @@ class PlanView(BaseModel):
     # conflict bodies.
     investment: Investment | None = None
     team: Team = Team()
+    # Ids of the stakeholders who can sign in to this plan as prospect users.
+    access: list[str] = Field(default_factory=list)

@@ -176,4 +176,6 @@ export interface PlanView {
   /** Null until the plan has kickoff and decision dates. Not part of `pov`: it is derived. */
   investment: import("./pov").Investment | null;
   team: import("./pov").Team;
+  /** Ids of the stakeholders who can sign in to this plan as prospect users. */
+  access: string[];
 }

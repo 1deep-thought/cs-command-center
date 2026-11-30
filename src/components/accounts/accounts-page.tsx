@@ -1,6 +1,8 @@
 import { NoAccessCard, SignInCard } from "@/components/auth/sign-in";
 import { AccountsNotConfiguredError, getAccountBook } from "@/lib/accounts-api";
 import { AuthRequiredError, NotAuthorizedError } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { getMe } from "@/lib/guest-api";
 import { getPovList } from "@/lib/pov-api";
 import type { AccountBook } from "@/types/accounts";
 import type { PovListItem } from "@/types/pov";
@@ -25,6 +27,9 @@ export async function AccountsPage() {
       );
     }
     if (error instanceof NotAuthorizedError) {
+      // A prospect has no Renewals page: send them to their PoV plans.
+      const me = await getMe().catch(() => null);
+      if (me?.kind === "prospect") redirect("/pov");
       return (
         <main className={SHELL}>
           <NoAccessCard />

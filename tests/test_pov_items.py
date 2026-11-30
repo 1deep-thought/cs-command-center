@@ -43,12 +43,18 @@ class FakeItems:
         self.writes = 0
         self.dead: set = set()
         self.members: list[dict] = []  # live pov_member rows
+        self.kinds: list[str] = []  # actor_kind of each write
 
     def get_pov(self, pov_id):
         return self.pov if pov_id == "p1" else None
 
     def team(self, pov_id):
         return {"owner_email": self.pov.owner_email, "members": list(self.members)} if pov_id == "p1" else None
+
+    def write_access(self, *, pov_id, stakeholder_id, email, actor, op_id):
+        self.members = [m for m in self.members if not (m.get("role") == "prospect" and m.get("stakeholder_id") == stakeholder_id)]
+        if email:
+            self.members.append({"email": email, "role": "prospect", "stakeholder_id": stakeholder_id})
 
     def op_applied(self, pov_id, op_id, item_kind=None, item_id=None):
         if item_kind is None:
@@ -63,9 +69,10 @@ class FakeItems:
 
     def write_item(
         self, spec, mode, *, pov_id, item_id, actor, op_id, values, old, base_version, expected_seq=None,
-        statuses=("draft", "collaborating"),
+        statuses=("draft", "collaborating"), actor_kind="delphina",
     ):
         self.writes += 1
+        self.kinds.append(actor_kind)
         if expected_seq is not None and expected_seq != self.pov.seq:
             return 2
         if self.pov.status not in statuses:
@@ -145,6 +152,16 @@ def test_sql_columns_only_come_from_the_spec():
     sql, params = build(PAIN_POINT, "update", {"title": "y"}, base_version=3)
     assert "title = @v_title" in sql and "version = @base_version" in sql
     assert {p.name for p in params} >= {"v_title", "base_version", "pov_id", "item_id", "op_id"}
+
+
+def test_sql_logs_every_row_of_a_write_under_the_same_actor_kind():
+    for mode, values, kw in (("create", {"title": "t"}, {}), ("update", {"title": "t"}, {"base_version": 1})):
+        sql, _ = build(PAIN_POINT, mode, values, actor_kind="prospect", **kw)
+        assert "'prospect'" in sql and "'delphina'" not in sql
+    sql, _ = build(PAIN_POINT, "delete", {}, base_version=1, actor_kind="prospect", cascade_tables={t: "p.d.link" for t, _ in PAIN_POINT.cascade})
+    assert sql.count("'prospect'") >= 2 and "'delphina'" not in sql and "link_removed" in sql
+    with pytest.raises(ValueError):
+        build(PAIN_POINT, "create", {"title": "t"}, actor_kind="x'; DROP")
 
 
 def test_sql_gates_on_plan_status_and_logs_in_the_same_transaction():

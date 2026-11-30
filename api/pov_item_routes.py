@@ -6,6 +6,7 @@ from per-kind models, and FastAPI needs those annotations as real objects.
 
 import logging
 import os
+from collections.abc import Callable
 from typing import Annotated
 from uuid import UUID
 
@@ -17,9 +18,11 @@ from api._lib.auth_core import Principal
 from api._lib.pov_access import editor_of
 from api._lib.pov_bigquery import CREDENTIALS_ENV
 from api._lib.pov_item_service import ItemRepo, ItemResult, create_item, delete_item, list_items, patch_item
-from api._lib.pov_item_specs import SPECS, ItemSpec
+from api._lib.pov_guest import AccessIn, invite, invited_stakeholders
+from api._lib.pov_item_specs import SPECS, STAKEHOLDER, ItemSpec
 from api._lib.pov_items import CriterionLinkIn, CriterionLinkView, ItemConflict
 from api._lib.pov_link_service import LinkRepo, change_link, list_links
+from api.pov_routes import get_staff_check
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +53,7 @@ Repo = Annotated[ItemRepo, Depends(get_item_repo)]
 LinkRepoDep = Annotated[LinkRepo, Depends(get_item_repo)]  # the BigQuery repo implements both
 # Changing a plan: an admin, or its assigned Account Executive or Solution Engineer.
 Editor = Annotated[Principal, Depends(editor_of(get_item_repo))]
+StaffCheck = Annotated[Callable[[str], bool], Depends(get_staff_check)]
 
 
 def _respond(spec: ItemSpec, result: ItemResult, *, success: int = 200):
@@ -112,6 +116,43 @@ def _register(spec: ItemSpec) -> None:
 
 for _spec in SPECS:
     _register(_spec)
+
+
+# ---- who can sign in: inviting a stakeholder as a prospect user, and taking that away
+
+ACCESS = "/{pov_id}/stakeholders/{item_id}/access"
+
+
+@router.post(ACCESS, status_code=204, name="grant_stakeholder_access")
+def grant_access(pov_id: PovId, item_id: ItemId, body: AccessIn, staff: Editor, repo: Repo, is_staff: StaffCheck):
+    """Let this stakeholder sign in to the plan with the email on their row. They can then
+    edit pain points and success criteria and vote; nothing else. Needs an email, an active
+    stakeholder, and an address that is not Delphina staff."""
+    stakeholder = repo.get_item(STAKEHOLDER, pov_id, item_id)
+    state = repo.team(pov_id) or {}  # type: ignore[attr-defined]
+    live = invited_stakeholders(list(state.get("members") or []), [stakeholder] if stakeholder else [])
+    result = invite(
+        stakeholder=stakeholder,
+        already_invited=item_id in live,
+        is_staff=is_staff,
+        write=lambda email: repo.write_access(  # type: ignore[attr-defined]
+            pov_id=pov_id, stakeholder_id=item_id, email=email, actor=staff.email, op_id=str(body.op_id)
+        ),
+    )
+    if result.kind == "not_found":
+        raise HTTPException(status_code=404, detail="not_found")
+    if result.kind == "invalid":
+        raise HTTPException(status_code=422, detail=result.code)
+    return Response(status_code=204)
+
+
+@router.delete(ACCESS, status_code=204, name="revoke_stakeholder_access")
+def revoke_access(pov_id: PovId, item_id: ItemId, staff: Editor, repo: Repo, op_id: Annotated[UUID, Query()]):
+    """Take the stakeholder's sign-in away. Safe to repeat; what they wrote stays on the plan."""
+    if repo.get_item(STAKEHOLDER, pov_id, item_id) is None:
+        raise HTTPException(status_code=404, detail="not_found")
+    repo.write_access(pov_id=pov_id, stakeholder_id=item_id, email=None, actor=staff.email, op_id=str(op_id))  # type: ignore[attr-defined]
+    return Response(status_code=204)
 
 
 # ---- criterion <-> pain point links (a set: adding or removing twice is fine)

@@ -19,6 +19,7 @@ from .auth_core import (
     TtlCache,
     VendorUserRow,
     authenticate,
+    authenticate_user,
 )
 
 log = logging.getLogger(__name__)
@@ -93,3 +94,43 @@ def require_delphina(request: Request) -> Principal:
             log.error("auth failure: %s", exc.code)
         headers = {"WWW-Authenticate": "Bearer"} if exc.status == 401 else None
         raise HTTPException(status_code=exc.status, detail=exc.code, headers=headers) from None
+
+
+def _is_invited(email: str) -> bool:
+    """True when this email is a prospect on at least one PoV, by the same rule the guest routes
+    use for one PoV (see pov_guest.ACCESS_SQL): a live invitation whose stakeholder is still on
+    the plan, active, and has this email."""
+    from google.cloud import bigquery
+
+    from .pov_bigquery import get_pov_client, pov_table
+    from .pov_guest import access_sql
+
+    job = get_pov_client().query(
+        access_sql(pov_table("pov_member"), pov_table("stakeholder"), pov_table("pov"), one_pov=False) + " LIMIT 1",
+        job_config=bigquery.QueryJobConfig(query_parameters=[bigquery.ScalarQueryParameter("email", "STRING", email)]),
+    )
+    return bool(list(job.result(timeout=3.0)))
+
+
+def _raise(exc: AuthError):
+    if exc.status >= 500:
+        log.error("auth failure: %s", exc.code)
+    headers = {"WWW-Authenticate": "Bearer"} if exc.status == 401 else None
+    raise HTTPException(status_code=exc.status, detail=exc.code, headers=headers) from None
+
+
+def require_user(request: Request) -> Principal:
+    """Dependency for the guest routes ONLY: signed-in Delphina staff, or a prospect invited to
+    a PoV. Every other router stays on `require_delphina`, which turns prospects away."""
+    try:
+        return authenticate_user(
+            request.headers.get("authorization"),
+            os.environ,
+            verify_token=_verify_google_token,
+            lookup_vendor_user=_lookup_vendor_user,
+            is_invited=_is_invited,
+            cache=_vendor_cache,
+        )
+    except AuthError as exc:
+        _raise(exc)
+        raise  # unreachable; keeps type checkers happy

@@ -49,6 +49,8 @@ export interface Editor {
   /** Assign (or, with null, clear) the plan's Account Executive, Solution Engineer, or both.
    * Both go in one request: the first change may end this person's right to make the second. */
   setTeam(changes: Partial<Team>): void;
+  /** Let a stakeholder sign in to this plan as a prospect user (true), or take that away (false). */
+  setAccess(stakeholderId: string, on: boolean): void;
   warn(text: string): void;
 }
 
@@ -62,6 +64,11 @@ const RULE_TEXT: Record<string, string> = {
   results_need_locked_plan: "Results are entered once the plan is locked.",
   results_separately: "Results are saved on their own, not together with changes to the plan.",
   not_staff: "That person doesn't have access to CS Command Center yet, so they can't be assigned.",
+  value_is_verified: "Delphina has verified this value. Ask your Delphina contact to change it.",
+  stakeholder_has_no_email: "Give this person an email address first; that is what they sign in with.",
+  stakeholder_left: "This person is marked as having left the deal.",
+  is_delphina_staff: "That email belongs to someone at Delphina. Delphina people are assigned as Account Executive or Solution Engineer instead.",
+  cannot_check_staff: "The email couldn't be checked just now. Try again in a moment.",
   owner_not_staff: "That person doesn't have access to CS Command Center yet, so they can't own a plan.",
 };
 const CONFLICT_TEXT: Record<string, string> = {
@@ -76,6 +83,7 @@ async function refusal(res: Response): Promise<string> {
   const data = (await res.json().catch(() => null)) as Fields | null;
   if (res.status === 403) {
     if (data?.detail === "owner_only") return CONFLICT_TEXT.owner_only;
+    if (data?.detail === "not_yours") return "you can remove only what you added yourself.";
     if (data?.detail === "not_assigned") return "only the plan's Account Executive, Solution Engineer or an admin can change it.";
     return "this account isn't allowed to change it.";
   }
@@ -90,8 +98,24 @@ function mapRows(plan: PlanView, kind: Kind, fn: (rows: Row[]) => Row[]): PlanVi
   return { ...plan, [list]: fn(plan[list] as unknown as Row[]) } as PlanView;
 }
 
-export function usePlanStore(initial: PlanView) {
+export interface StoreOptions {
+  /** Where saves and re-reads go. Default: the staff PoV API for this plan. */
+  base?: string;
+  /** Turn the re-read plan into the shape these screens use (the guest API returns a smaller one). */
+  adaptPlan?: (data: unknown) => PlanView;
+  /** The same for one saved row. */
+  adaptRow?: (kind: Kind, row: Record<string, unknown>) => Record<string, unknown>;
+}
+
+export function usePlanStore(initial: PlanView, options?: StoreOptions) {
   const povId = initial.pov.pov_id;
+  // Staff talk to the PoV API. A prospect's page passes the guest API instead, with the adapters
+  // turning its (smaller) answers into the shapes these screens use. Read once: they never change.
+  const [{ base, adaptPlan, adaptRow }] = useState(() => ({
+    base: options?.base ?? `/api/pov/${povId}`,
+    adaptPlan: options?.adaptPlan,
+    adaptRow: options?.adaptRow,
+  }));
   const [plan, setPlan] = useState(initial);
   const [pending, setPending] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -125,10 +149,11 @@ export function usePlanStore(initial: PlanView) {
       for (let attempt = 1; attempt <= RESYNC_ATTEMPTS; attempt += 1) {
         let status = 0;
         try {
-          const res = await fetch(`/api/pov/${povId}/plan`, { cache: "no-store" });
+          const res = await fetch(`${base}/plan`, { cache: "no-store" });
           status = res.status;
           if (res.ok) {
-            const fresh = (await res.json()) as PlanView;
+            const body: unknown = await res.json();
+            const fresh = adaptPlan ? adaptPlan(body) : (body as PlanView);
             // Only when nothing was edited meanwhile: a newer edit must not be painted over.
             // (Then the save queue is running, and it re-reads the plan again when it drains.)
             if (edits.current === stamp && queue.current.length === 0) {
@@ -153,7 +178,7 @@ export function usePlanStore(initial: PlanView) {
       syncs.current -= 1;
       if (syncs.current === 0) setSyncing(false); // overlapping re-reads: wait for the last one
     }
-  }, [povId, needAuth]);
+  }, [base, adaptPlan, needAuth]);
 
   const run = useCallback(async () => {
     if (running.current || paused.current) return;
@@ -175,7 +200,7 @@ export function usePlanStore(initial: PlanView) {
       let saved = false;
       let data: unknown = null;
       try {
-        const res = await fetch(`/api/pov/${povId}${req.path}`, {
+        const res = await fetch(`${base}${req.path}`, {
           method: req.method,
           headers: req.body ? { "Content-Type": "application/json" } : undefined,
           body: req.body ? JSON.stringify(req.body) : undefined,
@@ -230,7 +255,7 @@ export function usePlanStore(initial: PlanView) {
     running.current = false;
     if (paused.current) return;
     await resync(); // readiness, the change counter and anything a colleague changed
-  }, [povId, resync, update, needAuth]);
+  }, [base, resync, update, needAuth]);
 
   /** The person signed in again: send what was waiting (or just re-read the plan). */
   const signedIn = useCallback(() => {
@@ -270,8 +295,9 @@ export function usePlanStore(initial: PlanView) {
 
   const [editor] = useState<Editor>(() => {
     const replace = (kind: Kind, id: string) => (p: PlanView, data: unknown, overlay: Fields) => {
-      const server = data as Row | null;
-      if (!server) return p;
+      const raw = data as Row | null;
+      if (!raw) return p;
+      const server = adaptRow ? (adaptRow(kind, raw) as Row) : raw;
       versions.current.set(id, server.version);
       return mapRows(p, kind, (rows) => rows.map((r) => (r[KINDS[kind].id] === id ? { ...server, ...overlay } : r)));
     };
@@ -382,6 +408,22 @@ export function usePlanStore(initial: PlanView) {
           what: "the plan's team",
           request: () => ({ method: "POST", path: "/team", body: { ...changes, op_id: opId } }),
           applied: (p, data) => (data ? { ...p, team: data as Team } : p),
+        });
+      },
+      setAccess(stakeholderId, on) {
+        update((p) => ({
+          ...p,
+          access: on ? [...new Set([...(p.access ?? []), stakeholderId])] : (p.access ?? []).filter((id) => id !== stakeholderId),
+        }));
+        const opId = crypto.randomUUID();
+        const who = planRef.current.stakeholders.find((s) => s.stakeholder_id === stakeholderId)?.name ?? "this person";
+        enqueue({
+          key: `access:${stakeholderId}:${opId}`,
+          what: on ? `the invitation for ${who}` : `removing access for ${who}`,
+          request: () =>
+            on
+              ? { method: "POST", path: `/stakeholders/${stakeholderId}/access`, body: { op_id: opId } }
+              : { method: "DELETE", path: `/stakeholders/${stakeholderId}/access?op_id=${opId}` },
         });
       },
       warn: (text) => setNotice(text),

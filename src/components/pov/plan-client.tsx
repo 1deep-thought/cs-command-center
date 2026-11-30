@@ -106,7 +106,13 @@ export function PlanClient({
           showResults={showResults}
           results={results}
         />
-        <Stakeholders items={stakeholders} edit={edit} state={state("stakeholders")} />
+        <Stakeholders
+          items={stakeholders}
+          edit={edit}
+          state={state("stakeholders")}
+          // Inviting is not part of the plan's content, so it stays possible after the plan locks.
+          access={{ ids: plan.access ?? [], set: canEdit ? editor.setAccess : null }}
+        />
         <Timeline items={milestones} edit={edit} state={state("dates")} progress={results} />
       </div>
       <div className="flex h-4 items-center justify-between gap-3">

@@ -7,9 +7,12 @@ import { usePathname } from "next/navigation";
 // away with the page (not sticky), which leaves each page's own sticky header at the top.
 
 const ITEMS = [
-  { href: "/", label: "Renewals", match: (path: string) => path === "/" },
-  { href: "/pov", label: "Proof of Value", match: (path: string) => path === "/pov" || path.startsWith("/pov/") },
+  { href: "/", label: "Renewals", staffOnly: true, match: (path: string) => path === "/" },
+  { href: "/pov", label: "Proof of Value", staffOnly: false, match: (path: string) => path === "/pov" || path.startsWith("/pov/") },
 ] as const;
+// A prospect's pages mark <html data-guest> (see GuestMark): the Delphina-only tabs hide.
+// Cosmetic only: the server refuses those pages to a prospect either way.
+const STAFF_ONLY = "[html[data-guest]_&]:hidden";
 
 const ITEM =
   "inline-flex h-7 items-center rounded-md border px-2.5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-400";
@@ -26,7 +29,7 @@ function Bar({ path }: { path: string | null }) {
           {ITEMS.map((item) => {
             const active = path !== null && item.match(path);
             return (
-              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={`${ITEM} ${active ? ACTIVE : IDLE}`}>
+              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={`${ITEM} ${active ? ACTIVE : IDLE} ${item.staffOnly ? STAFF_ONLY : ""}`}>
                 {item.label}
               </Link>
             );

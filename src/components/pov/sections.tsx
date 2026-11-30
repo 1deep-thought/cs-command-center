@@ -185,9 +185,11 @@ export function Summary({ plan }: { plan: PlanView }) {
         <span className={KPI_VALUE}>{investment ? `about ${formatInvestment(investment.total_minor)}` : DASH}</span>
         {/* Wraps instead of truncating: "at no charge to you" must always be readable. */}
         <span className={`mt-1 block min-h-4 text-xs leading-4 ${MUTED}`}>
-          {investment
-            ? `Solution Engineer ${investment.se_hours} h · Account Executive ${investment.ae_hours} h · estimate, at no charge to you`
-            : "Estimated once the plan has kickoff and decision dates up to 60 days apart"}
+          {!investment
+            ? "Estimated once the plan has kickoff and decision dates up to 60 days apart"
+            : typeof investment.se_hours === "number"
+              ? `Solution Engineer ${investment.se_hours} h · Account Executive ${investment.ae_hours} h · estimate, at no charge to you`
+              : "Solution Engineer and Account Executive time · estimate, at no charge to you"}
         </span>
       </div>
       <div className={`${KPI_CELL} min-w-0`}>
@@ -217,7 +219,7 @@ export function Summary({ plan }: { plan: PlanView }) {
 }
 
 /** After lock: the score so far against the thresholds agreed at lock, and what they point to. */
-export function LockedBanner({ pov, criteria }: { pov: PovOwnerView; criteria: Criterion[] }) {
+export function LockedBanner({ pov, criteria, guest = false }: { pov: PovOwnerView; criteria: Criterion[]; guest?: boolean }) {
   if (pov.status !== "locked" && pov.status !== "decided") return null;
   const go = pov.go_threshold;
   const noGo = pov.no_go_threshold;
@@ -248,7 +250,9 @@ export function LockedBanner({ pov, criteria }: { pov: PovOwnerView; criteria: C
       <span>
         {pov.status === "decided"
           ? `Decided${pov.decision ? `: ${DECISION_LABEL[pov.decision]}` : ""}. Read-only`
-          : "Plan locked. Enter a result for each criterion, then record the decision"}
+          : guest
+            ? "Plan locked. Delphina records a result for each criterion, then the decision"
+            : "Plan locked. Enter a result for each criterion, then record the decision"}
       </span>
     </p>
   );
@@ -256,21 +260,76 @@ export function LockedBanner({ pov, criteria }: { pov: PovOwnerView; criteria: C
 
 // ------------------------------------------------------------------ stakeholders
 
-const STAKEHOLDER_COLUMNS = [
-  { label: "Name", width: "22%" },
-  { label: "Job title", width: "22%" },
-  { label: "Email", width: "24%" },
-  { label: "Roles" },
-] as const;
 const ROLES = Object.keys(ROLE_LABEL) as StakeholderRole[];
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-export function Stakeholders({ items, edit, state }: { items: Stakeholder[]; edit: Edit; state: SectionState }) {
+/** Who can sign in to the plan as a prospect user, and the way to change it (null: just show it). */
+export type AccessControl = { ids: readonly string[]; set: ((stakeholderId: string, on: boolean) => void) | null };
+
+/** Whether this stakeholder can sign in to the plan, with the button to change it. */
+function AccessCell({ stakeholder: s, access }: { stakeholder: Stakeholder; access: AccessControl }) {
+  const on = access.ids.includes(s.stakeholder_id);
+  const set = access.set;
+  if (on) {
+    return (
+      <span className="flex items-center gap-2">
+        <span className={GOOD}>
+          <span aria-hidden="true">✓ </span>Can sign in
+        </span>
+        {set ? (
+          <button type="button" onClick={() => set(s.stakeholder_id, false)} aria-label={`Remove sign-in access for ${s.name}`} className={BUTTON}>
+            Remove
+          </button>
+        ) : null}
+      </span>
+    );
+  }
+  if (!set) return <span className={MUTED}>{DASH}</span>;
+  const why = !s.email ? "Add an email first" : !s.is_active ? "Has left the deal" : null;
+  return (
+    <span className="flex items-center gap-2">
+      <button
+        type="button"
+        disabled={why !== null}
+        onClick={() => set(s.stakeholder_id, true)}
+        aria-label={`Let ${s.name} sign in to this plan`}
+        title={why ?? `${s.name} signs in with Google as ${s.email}. They can edit pain points and success criteria; nothing else.`}
+        className={BUTTON}
+      >
+        Invite
+      </button>
+      {why ? <span className={`truncate ${MUTED}`}>{why}</span> : null}
+    </span>
+  );
+}
+
+export function Stakeholders({
+  items,
+  edit,
+  state,
+  access = null,
+  guest = false,
+}: {
+  items: Stakeholder[];
+  edit: Edit;
+  state: SectionState;
+  /** Delphina's view: an "Access" column saying who can sign in. */
+  access?: AccessControl | null;
+  /** A prospect's view: no email addresses. */
+  guest?: boolean;
+}) {
+  const columns = [
+    { label: "Name", width: "22%" },
+    { label: "Job title", width: guest ? "30%" : "20%" },
+    ...(guest ? [] : [{ label: "Email", width: "22%" }]),
+    { label: "Roles" },
+    ...(access ? [{ label: "Access", width: 168 }] : []),
+  ];
   const sponsor = items.find((s) => s.is_active && s.roles.includes("sponsor"));
   const full = items.length >= ITEM_LIMITS.stakeholders;
   return (
-    <Section title="Stakeholders" state={state} columns={STAKEHOLDER_COLUMNS} actionsWidth={150}>
-      {items.length === 0 && !edit ? <EmptyRow span={STAKEHOLDER_COLUMNS.length}>No stakeholders.</EmptyRow> : null}
+    <Section title="Stakeholders" state={state} columns={columns} actionsWidth={150}>
+      {items.length === 0 && !edit ? <EmptyRow span={columns.length}>No stakeholders.</EmptyRow> : null}
       {items.map((s) => {
         const patch = (changes: Record<string, unknown>) => edit?.patch("stakeholder", s.stakeholder_id, changes);
         const options = ROLES.filter((r) => !s.roles.includes(r)).map((r) => {
@@ -294,6 +353,7 @@ export function Stakeholders({ items, edit, state }: { items: Stakeholder[]; edi
             <td className={CELL}>
               <EditText value={s.job_title ?? ""} onCommit={(v) => patch({ job_title: v || null })} editable={Boolean(edit)} label="Job title" placeholder="Job title" maxLength={120} />
             </td>
+            {guest ? null : (
             <td className={CELL}>
               <EditText
                 value={s.email ?? ""}
@@ -311,6 +371,7 @@ export function Stakeholders({ items, edit, state }: { items: Stakeholder[]; edi
                 maxLength={254}
               />
             </td>
+            )}
             <td className={CELL}>
               <span className="flex items-center gap-1">
                 {s.roles.map((role) => (
@@ -322,6 +383,7 @@ export function Stakeholders({ items, edit, state }: { items: Stakeholder[]; edi
                     {ROLE_LABEL[role] ?? role}
                   </Chip>
                 ))}
+                {guest && (s as Stakeholder & { me?: boolean }).me ? <Chip label="You">You</Chip> : null}
                 {s.is_active ? null : <Chip label="Inactive">Inactive</Chip>}
                 {edit && s.roles.length < 2 ? (
                   <Pick
@@ -337,6 +399,11 @@ export function Stakeholders({ items, edit, state }: { items: Stakeholder[]; edi
                 {!edit && s.roles.length === 0 && s.is_active ? <span className={MUTED}>{DASH}</span> : null}
               </span>
             </td>
+            {access ? (
+              <td className={`${CELL} text-xs`}>
+                <AccessCell stakeholder={s} access={access} />
+              </td>
+            ) : null}
             <td className="pr-2 text-right whitespace-nowrap">
               {edit ? (
                 <>
@@ -358,7 +425,7 @@ export function Stakeholders({ items, edit, state }: { items: Stakeholder[]; edi
       })}
       {edit ? (
         <AddRow
-          span={STAKEHOLDER_COLUMNS.length + 1}
+          span={columns.length + 1}
           label={items.length === 0 ? "Add the Sponsor first" : "Add stakeholder"}
           full={full ? "This plan has the maximum of 25 stakeholders." : undefined}
           onAdd={(name) =>
@@ -451,10 +518,24 @@ function RangeEdit({ point, edit }: { point: PainPoint; edit: Editor }) {
   );
 }
 
-function PainPointRow({ point: p, links, currency, edit }: { point: PainPoint; links: CriterionLink[]; currency: string; edit: Edit }) {
+function PainPointRow({
+  point: p,
+  links,
+  currency,
+  edit,
+  guest,
+}: {
+  point: PainPoint;
+  links: CriterionLink[];
+  currency: string;
+  edit: Edit;
+  guest: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const covered = links.filter((l) => l.pain_point_id === p.pain_point_id).length;
   const valued = p.value_low_minor !== null && p.value_high_minor !== null;
+  // Changing a figure voids its verification, which is Delphina's to give: a prospect reads a verified value.
+  const fixedValue = guest && p.value_source === "verified";
   const patch = (changes: Record<string, unknown>) => edit?.patch("pain_point", p.pain_point_id, changes);
   const source =
     p.value_source === "verified" ? `Verified by ${p.verified_by ?? DASH}` : valued ? "Customer estimate" : null;
@@ -479,7 +560,7 @@ function PainPointRow({ point: p, links, currency, edit }: { point: PainPoint; l
           <span className={`block truncate pl-5 text-xs ${MUTED}`}>{p.raised_by ? `Raised by ${p.raised_by}` : "Raised by —"}</span>
         </td>
         <td className={`${CELL} text-right tabular-nums`}>
-          {edit ? (
+          {edit && !fixedValue ? (
             <RangeEdit point={p} edit={edit} />
           ) : valued ? (
             <span className="block">{formatRange(p.value_low_minor, p.value_high_minor, currency)}</span>
@@ -498,7 +579,11 @@ function PainPointRow({ point: p, links, currency, edit }: { point: PainPoint; l
             <Flag tone={BAD}>Nothing proves this yet</Flag>
           )}
         </td>
-        <td className="pr-2 text-right">{edit ? <Remove onRemove={() => edit.remove("pain_point", p.pain_point_id)} label={p.title} /> : null}</td>
+        <td className="pr-2 text-right">
+          {edit && (!guest || (p as PainPoint & { mine?: boolean }).mine === true) ? (
+            <Remove onRemove={() => edit.remove("pain_point", p.pain_point_id)} label={p.title} />
+          ) : null}
+        </td>
       </tr>
       {open ? (
         <tr className="border-t border-dashed border-zinc-100 dark:border-zinc-800/70">
@@ -507,9 +592,9 @@ function PainPointRow({ point: p, links, currency, edit }: { point: PainPoint; l
               <span className={MUTED}>Description</span>
               <EditText value={p.description ?? ""} onCommit={(v) => patch({ description: v || null })} editable={Boolean(edit)} label="Description" placeholder="What goes wrong today, and for whom" maxLength={500} />
               <span className={MUTED}>Raised by</span>
-              <EditText value={p.raised_by ?? ""} onCommit={(v) => patch({ raised_by: v || null })} editable={Boolean(edit)} label="Raised by" placeholder="Who brought this up" maxLength={120} />
+              <EditText value={p.raised_by ?? ""} onCommit={(v) => patch({ raised_by: v || null })} editable={Boolean(edit) && !guest} label="Raised by" placeholder="Who brought this up" maxLength={120} />
               <span className={MUTED}>Value is based on</span>
-              <EditText value={p.value_basis ?? ""} onCommit={(v) => patch({ value_basis: v || null })} editable={Boolean(edit)} label="Value basis" placeholder="How the yearly figure was worked out" maxLength={300} />
+              <EditText value={p.value_basis ?? ""} onCommit={(v) => patch({ value_basis: v || null })} editable={Boolean(edit) && !fixedValue} label="Value basis" placeholder="How the yearly figure was worked out" maxLength={300} />
               <span className={MUTED}>Verification</span>
               <span className="flex h-7 items-center gap-2">
                 {p.value_source === "verified" ? (
@@ -517,7 +602,7 @@ function PainPointRow({ point: p, links, currency, edit }: { point: PainPoint; l
                     <span aria-hidden="true">✓ </span>Verified by {p.verified_by ?? DASH}
                     {p.verified_at ? ` on ${formatDay(p.verified_at)}` : ""}
                   </span>
-                ) : edit ? (
+                ) : edit && !guest ? (
                   <>
                     <button
                       type="button"
@@ -547,19 +632,22 @@ export function PainPoints({
   currency,
   edit,
   state,
+  guest = false,
 }: {
   items: PainPoint[];
   links: CriterionLink[];
   currency: string;
   edit: Edit;
   state: SectionState;
+  /** A prospect is editing: they describe and value pain points; verifying is Delphina's. */
+  guest?: boolean;
 }) {
   const max = Math.max(0, ...items.map((p) => p.position ?? 0));
   return (
     <Section title="Pain points" state={state} columns={PAIN_COLUMNS}>
       {items.length === 0 && !edit ? <EmptyRow span={PAIN_COLUMNS.length}>No pain points.</EmptyRow> : null}
       {items.map((p) => (
-        <PainPointRow key={p.pain_point_id} point={p} links={links} currency={currency} edit={edit} />
+        <PainPointRow key={p.pain_point_id} point={p} links={links} currency={currency} edit={edit} guest={guest} />
       ))}
       {edit ? (
         <AddRow
@@ -711,6 +799,7 @@ function CriterionRow({
   edit,
   showResults,
   results,
+  guest,
 }: {
   criterion: Criterion;
   links: CriterionLink[];
@@ -721,8 +810,12 @@ function CriterionRow({
   showResults: boolean;
   /** Set while results can still be entered (locked, not yet decided). */
   results: Edit;
+  /** A prospect is editing: wording and target are theirs; weight, scorer, evidence and links are Delphina's. */
+  guest: boolean;
 }) {
   const patch = (changes: Record<string, unknown>) => edit?.patch("criterion", c.criterion_id, changes);
+  const full = guest ? null : edit; // the controls only Delphina has
+  const removable = edit && (!guest || (c as Criterion & { mine?: boolean }).mine === true);
   const linked = new Set(links.filter((l) => l.criterion_id === c.criterion_id).map((l) => l.pain_point_id));
   const solves = painPoints.filter((p) => linked.has(p.pain_point_id));
   const unlinked = painPoints.filter((p) => !linked.has(p.pain_point_id));
@@ -747,8 +840,8 @@ function CriterionRow({
         <span className={`flex min-h-5 flex-wrap items-center gap-1 text-xs ${MUTED}`}>
           {solves.length === 0 ? <Flag tone={BAD}>Not linked to a pain point</Flag> : <span>Solves</span>}
           {solves.map((p) =>
-            edit ? (
-              <Chip key={p.pain_point_id} label={`link to ${p.title}`} onRemove={() => edit.unlink(c.criterion_id, p.pain_point_id)}>
+            full ? (
+              <Chip key={p.pain_point_id} label={`link to ${p.title}`} onRemove={() => full.unlink(c.criterion_id, p.pain_point_id)}>
                 {p.title}
               </Chip>
             ) : (
@@ -757,11 +850,11 @@ function CriterionRow({
               </a>
             ),
           )}
-          {edit && unlinked.length > 0 ? (
+          {full && unlinked.length > 0 ? (
             <Pick
               value={null}
               options={unlinked.map((p) => ({ value: p.pain_point_id, label: p.title }))}
-              onChange={(id) => id && edit.link(c.criterion_id, id)}
+              onChange={(id) => id && full.link(c.criterion_id, id)}
               editable
               label="Link a pain point this criterion solves"
               empty="+ pain point"
@@ -825,7 +918,7 @@ function CriterionRow({
             }
             patch({ weight_pct: n });
           }}
-          editable={Boolean(edit)}
+          editable={Boolean(full)}
           label="Weight"
           required
           className="text-right tabular-nums"
@@ -836,7 +929,7 @@ function CriterionRow({
       ) : (
         <>
           <td className={CELL}>
-            {edit ? (
+            {full ? (
               <Pick value={c.scorer_id} options={scorers} onChange={(scorer_id) => patch({ scorer_id })} editable label="Scorer" empty="Choose…" />
             ) : scorer ? (
               <span className="block truncate">{scorer.name}</span>
@@ -847,11 +940,11 @@ function CriterionRow({
             )}
           </td>
           <td className={CELL}>
-            <Pick value={c.evidence_source} options={EVIDENCE_OPTIONS} onChange={(evidence_source) => patch({ evidence_source })} editable={Boolean(edit)} label="Evidence source" empty="Choose…" />
+            <Pick value={c.evidence_source} options={EVIDENCE_OPTIONS} onChange={(evidence_source) => patch({ evidence_source })} editable={Boolean(full)} label="Evidence source" empty="Choose…" />
           </td>
         </>
       )}
-      <td className="pr-2 text-right">{edit ? <Remove onRemove={() => edit.remove("criterion", c.criterion_id)} label={c.statement} /> : null}</td>
+      <td className="pr-2 text-right">{removable ? <Remove onRemove={() => edit.remove("criterion", c.criterion_id)} label={c.statement} /> : null}</td>
     </tr>
   );
 }
@@ -865,6 +958,7 @@ export function Criteria({
   state,
   showResults = false,
   results = null,
+  guest = false,
 }: {
   items: Criterion[];
   links: CriterionLink[];
@@ -874,6 +968,7 @@ export function Criteria({
   state: SectionState;
   showResults?: boolean;
   results?: Edit;
+  guest?: boolean;
 }) {
   const columns = showResults ? RESULT_COLUMNS : CRITERIA_COLUMNS;
   const { score, missing } = planScore(items);
@@ -912,6 +1007,7 @@ export function Criteria({
           edit={edit}
           showResults={showResults}
           results={results}
+          guest={guest}
         />
       ))}
       {edit ? (

@@ -42,7 +42,9 @@ class Principal(BaseModel):
 
     email: str
     is_admin: bool
-    kind: Literal["delphina"] = "delphina"
+    # "prospect": someone from a customer's side, invited to one or more PoVs. Never an admin,
+    # and never accepted by `require_delphina`: only the guest routes take them.
+    kind: Literal["delphina", "prospect"] = "delphina"
 
 
 class VendorUserRow(BaseModel):
@@ -113,18 +115,16 @@ def dev_bypass_email(env: Mapping[str, str]) -> str | None:
     return email or None
 
 
-def authenticate(
+def _identify(
     authorization: str | None,
     env: Mapping[str, str],
     *,
     verify_token: Callable[[str, str], Mapping[str, object]],
     lookup_vendor_user: Callable[[str], VendorUserRow | None],
-    cache: TtlCache[VendorUserRow] | None = None,
-) -> Principal:
-    bypass = dev_bypass_email(env)
-    if bypass:
-        return Principal(email=bypass, is_admin=True)
-
+    cache: TtlCache[VendorUserRow] | None,
+) -> tuple[str, VendorUserRow | None]:
+    """Who is calling (a verified email) and their vendor_user row, if any. Raises AuthError
+    for every way the token can be missing or wrong."""
     client_id = env.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
     if not client_id:
         raise AuthError(503, "auth_not_configured")
@@ -146,4 +146,48 @@ def authenticate(
             raise AuthError(503, "auth_lookup_failed") from None
         if row is not None and row.is_delphina is True and cache:
             cache.put(email, row)  # only positive results are cached
+    return email, row
+
+
+def authenticate(
+    authorization: str | None,
+    env: Mapping[str, str],
+    *,
+    verify_token: Callable[[str, str], Mapping[str, object]],
+    lookup_vendor_user: Callable[[str], VendorUserRow | None],
+    cache: TtlCache[VendorUserRow] | None = None,
+) -> Principal:
+    """Delphina staff only. Anyone else with a valid Google token gets 403."""
+    bypass = dev_bypass_email(env)
+    if bypass:
+        return Principal(email=bypass, is_admin=True)
+    email, row = _identify(authorization, env, verify_token=verify_token, lookup_vendor_user=lookup_vendor_user, cache=cache)
     return principal_for(email, row)
+
+
+def authenticate_user(
+    authorization: str | None,
+    env: Mapping[str, str],
+    *,
+    verify_token: Callable[[str, str], Mapping[str, object]],
+    lookup_vendor_user: Callable[[str], VendorUserRow | None],
+    is_invited: Callable[[str], bool],
+    cache: TtlCache[VendorUserRow] | None = None,
+) -> Principal:
+    """Delphina staff, or a prospect invited to at least one PoV. Staff are recognised first, so
+    a staff email is never treated as a prospect. `is_invited(email)` is asked on every request
+    (no cache): access ends the moment the invitation does. Not invited: 403 `not_invited`."""
+    bypass = dev_bypass_email(env)
+    if bypass:
+        return Principal(email=bypass, is_admin=True)
+    email, row = _identify(authorization, env, verify_token=verify_token, lookup_vendor_user=lookup_vendor_user, cache=cache)
+    if row is not None and row.is_delphina is True:
+        return principal_for(email, row)
+    try:
+        invited = is_invited(email)
+    except Exception:
+        log.exception("invitation lookup failed")
+        raise AuthError(503, "auth_lookup_failed") from None  # a failed lookup never lets anyone in
+    if not invited:
+        raise AuthError(403, "not_invited")
+    return Principal(email=email, is_admin=False, kind="prospect")

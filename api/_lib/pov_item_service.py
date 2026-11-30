@@ -125,7 +125,12 @@ def _seq_kw(seq: int | None) -> dict[str, int]:
     return {} if seq is None else {"expected_seq": seq}
 
 
-def create_item(repo: ItemRepo, spec: ItemSpec, pov_id: str, data, actor: str) -> ItemResult:
+def _kind_kw(actor_kind: str | None) -> dict[str, str]:
+    """Only named when it is not the default, so repos written before prospects keep working."""
+    return {} if actor_kind is None else {"actor_kind": actor_kind}
+
+
+def create_item(repo: ItemRepo, spec: ItemSpec, pov_id: str, data, actor: str, *, actor_kind: str | None = None) -> ItemResult:
     pov = repo.get_pov(pov_id)
     if pov is None:
         return ItemResult("not_found")
@@ -150,14 +155,16 @@ def create_item(repo: ItemRepo, spec: ItemSpec, pov_id: str, data, actor: str) -
         values["value_source"] = "prospect_stated"
     code = repo.write_item(
         spec, "create", pov_id=pov_id, item_id=item_id, actor=actor, op_id=item_id,
-        values=values, old={}, base_version=None, **_seq_kw(seq),
+        values=values, old={}, base_version=None, **_seq_kw(seq), **_kind_kw(actor_kind),
     )
     if spec is MILESTONE and code == STALE:
         return ItemResult("conflict")  # plan changed under us: re-read and retry
     return _outcome(repo, spec, pov_id, item_id, code, item_id)
 
 
-def patch_item(repo: ItemRepo, spec: ItemSpec, pov_id: str, item_id: str, patch, actor: str) -> ItemResult:
+def patch_item(
+    repo: ItemRepo, spec: ItemSpec, pov_id: str, item_id: str, patch, actor: str, *, actor_kind: str | None = None
+) -> ItemResult:
     pov = repo.get_pov(pov_id)
     current = repo.get_item(spec, pov_id, item_id) if pov else None
     if pov is None or current is None:
@@ -211,12 +218,14 @@ def patch_item(repo: ItemRepo, spec: ItemSpec, pov_id: str, item_id: str, patch,
         spec, "update", pov_id=pov_id, item_id=item_id, actor=actor, op_id=str(patch.op_id),
         values=changes, old=old, base_version=patch.base_version, **_seq_kw(seq),
         **({} if statuses is None else {"statuses": statuses}),
+        **_kind_kw(actor_kind),
     )
     return _outcome(repo, spec, pov_id, item_id, code, str(patch.op_id))
 
 
 def delete_item(
-    repo: ItemRepo, spec: ItemSpec, pov_id: str, item_id: str, *, base_version: int, op_id: UUID, actor: str
+    repo: ItemRepo, spec: ItemSpec, pov_id: str, item_id: str, *, base_version: int, op_id: UUID, actor: str,
+    actor_kind: str | None = None,
 ) -> ItemResult:
     pov = repo.get_pov(pov_id)
     if pov is None:
@@ -232,6 +241,6 @@ def delete_item(
         return ItemResult("conflict", current)
     code = repo.write_item(
         spec, "delete", pov_id=pov_id, item_id=item_id, actor=actor, op_id=str(op_id),
-        values={}, old=current, base_version=base_version,
+        values={}, old=current, base_version=base_version, **_kind_kw(actor_kind),
     )
     return _outcome(repo, spec, pov_id, item_id, code, str(op_id), deleting=True)

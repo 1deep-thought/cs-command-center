@@ -3,7 +3,6 @@
 from uuid import uuid4
 
 import pytest
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from api._lib.auth import require_delphina
@@ -12,6 +11,7 @@ from api.index import app
 from api.pov_item_routes import get_item_repo
 from api.pov_lock_routes import get_lock_repo
 from api.pov_routes import get_repo, get_staff_check
+from tests.routes import api_routes
 from tests.test_pov_items import FakeItems
 from tests.test_pov_lock import FakeLock
 from tests.test_pov_service import FakeRepo
@@ -27,8 +27,8 @@ def _guarded(dependant) -> bool:
 
 def test_every_pov_write_route_declares_the_editor_guard():
     unguarded, seen = [], 0
-    for route in app.routes:
-        if not isinstance(route, APIRoute) or not route.path.startswith("/api/py/pov"):
+    for route in api_routes(app.routes):
+        if not route.path.startswith("/api/py/pov"):
             continue
         for method in route.methods & WRITES:
             if (method, route.path) in NOT_ABOUT_ONE_POV:

@@ -4,6 +4,7 @@ Local dev:  uv run uvicorn api.index:app --reload --port 8000
 
 Auth is default-deny: every route sits on `guarded` (Delphina staff only) unless it
 is listed in PUBLIC_PATHS. tests/test_default_deny.py fails if a route is neither.
+The guest router (/api/py/guest) is the one place invited prospects are let in.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from api._lib.mock import mock_accounts
 from api._lib.models import DataSourceName, RenewalsResponse, RenewalWindow
 from api._lib.renewals import build_renewals
 from api.accounts_routes import router as accounts_router
+from api.pov_guest_routes import router as pov_guest_router
 from api.pov_item_routes import router as pov_item_router
 from api.pov_lock_routes import router as pov_lock_router
 from api.pov_routes import router as pov_router
@@ -88,3 +90,5 @@ app.include_router(pov_router)  # carries its own require_delphina dependency
 app.include_router(pov_item_router)  # same
 app.include_router(pov_lock_router)  # same
 app.include_router(accounts_router)  # same
+# The one router prospects (invited customer-side users) can use; see its docstring.
+app.include_router(pov_guest_router)

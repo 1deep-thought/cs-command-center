@@ -20,6 +20,7 @@ from uuid import UUID
 from google.cloud import bigquery
 
 from .pov_bigquery import get_pov_client, pov_table
+from .pov_guest import access_sql
 from .pov_rules import ADMIN_FIELDS, TEAM_ROLES, investment
 from .pov_models import PATCHABLE_FIELDS, PovCreate, PovListItem, PovOwnerView
 
@@ -86,6 +87,39 @@ def build_team_script(
         ]
     statements.append("COMMIT TRANSACTION;")
     return "\n".join(statements), params
+
+
+def build_access_script(
+    *, pov_id: str, stakeholder_id: str, email: str | None, actor: str, op_id: str
+) -> tuple[str, list[bigquery.ScalarQueryParameter]]:
+    """Give one stakeholder a sign-in to the plan (`email` set), or take it away (None), in one
+    transaction: retire any live invitation for that stakeholder, add the new one, log it.
+    Nothing is written for a PoV that is gone, or twice for the same op_id. `seq` is left alone:
+    who can sign in is not part of what the Sponsor agreed to."""
+    pov, member, log = pov_table("pov"), pov_table("pov_member"), pov_table("pov_change_log")
+    sql = f"""DECLARE proceed BOOL DEFAULT FALSE;
+BEGIN TRANSACTION;
+SET proceed = EXISTS (SELECT 1 FROM `{pov}` WHERE pov_id = @pov_id AND deleted_at IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM `{log}` WHERE pov_id = @pov_id AND op_id = @op_id);
+UPDATE `{member}` SET removed_at = CURRENT_TIMESTAMP(), removed_by = @actor
+  WHERE pov_id = @pov_id AND role = 'prospect' AND stakeholder_id = @stakeholder_id AND removed_at IS NULL AND proceed;
+INSERT INTO `{member}` (pov_id, email, role, stakeholder_id, added_by, added_at)
+  SELECT @pov_id, @email, 'prospect', @stakeholder_id, @actor, CURRENT_TIMESTAMP()
+  FROM UNNEST([1]) WHERE proceed AND @email IS NOT NULL;
+INSERT INTO `{log}` ({LOG_COLUMNS})
+  SELECT pov_id, seq, @op_id, @actor, 'delphina', 'stakeholder', @stakeholder_id, 'access',
+    CAST(NULL AS STRING), IF(@email IS NULL, 'removed', 'invited'), 'delphina', CURRENT_TIMESTAMP()
+  FROM `{pov}` WHERE pov_id = @pov_id AND deleted_at IS NULL AND proceed;
+COMMIT TRANSACTION;
+"""
+    params = [
+        _param("pov_id", "STRING", pov_id),
+        _param("stakeholder_id", "STRING", stakeholder_id),
+        _param("email", "STRING", email),
+        _param("actor", "STRING", actor),
+        _param("op_id", "STRING", op_id),
+    ]
+    return sql, params
 
 
 def list_item(row: dict[str, Any]) -> PovListItem:
@@ -191,7 +225,7 @@ class BigQueryPovRepo:
     def team(self, pov_id: str) -> dict[str, object] | None:
         """The PoV's owner and its live member rows, in one job."""
         rows = self._run(
-            f"SELECT owner_email, ARRAY(SELECT AS STRUCT email, role FROM `{pov_table('pov_member')}` "
+            f"SELECT owner_email, ARRAY(SELECT AS STRUCT email, role, stakeholder_id FROM `{pov_table('pov_member')}` "
             "WHERE pov_id = @pov_id AND removed_at IS NULL ORDER BY added_at LIMIT 50) AS members "
             f"FROM `{pov_table('pov')}` WHERE pov_id = @pov_id AND deleted_at IS NULL LIMIT 1",
             [_param("pov_id", "STRING", pov_id)],
@@ -202,6 +236,31 @@ class BigQueryPovRepo:
 
     def write_team(self, *, pov_id: str, changes: dict[str, tuple[str | None, str | None]], actor: str, op_id: str) -> None:
         sql, params = build_team_script(pov_id=pov_id, changes=changes, actor=actor, op_id=op_id)
+        self._run(sql, params, retry=True)
+
+    # -- prospects (people from the customer's side, invited to a PoV) ---------------
+
+    def guest_access(self, pov_id: str, email: str) -> dict[str, object] | None:
+        """This person's place on one PoV by the rule in pov_guest (live invitation, stakeholder
+        still active with the same email, plan past draft), or None."""
+        rows = self._run(
+            access_sql(pov_table("pov_member"), pov_table("stakeholder"), pov_table("pov"), one_pov=True) + " LIMIT 1",
+            [_param("email", "STRING", email.strip().lower()), _param("pov_id", "STRING", pov_id)],
+        )
+        return dict(rows[0].items()) if rows else None
+
+    def guest_povs(self, email: str) -> list[dict[str, object]]:
+        inner = access_sql(pov_table("pov_member"), pov_table("stakeholder"), pov_table("pov"), one_pov=False)
+        rows = self._run(
+            f"SELECT pov_id, title, prospect_name, status, decision, updated_at FROM `{pov_table('pov')}` "
+            f"WHERE pov_id IN (SELECT pov_id FROM ({inner})) AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 50",
+            [_param("email", "STRING", email.strip().lower())],
+        )
+        return [dict(r.items()) for r in rows]
+
+    def write_access(self, *, pov_id: str, stakeholder_id: str, email: str | None, actor: str, op_id: str) -> None:
+        """Invite a stakeholder (email set) or take their access away (email None)."""
+        sql, params = build_access_script(pov_id=pov_id, stakeholder_id=stakeholder_id, email=email, actor=actor, op_id=op_id)
         self._run(sql, params, retry=True)
 
     def staff(self) -> list[dict[str, object]]:

@@ -61,6 +61,7 @@ class BigQueryItemRepo(BigQueryPovRepo):
         base_version: int | None,
         expected_seq: int | None = None,
         statuses: tuple[str, ...] | None = None,
+        actor_kind: str | None = None,
     ) -> int:
         sql, params = build_write_script(
             spec,
@@ -79,6 +80,7 @@ class BigQueryItemRepo(BigQueryPovRepo):
             cascade_tables={t: pov_table(t) for t, _ in spec.cascade},
             expected_seq=expected_seq,
             **({} if statuses is None else {"statuses": statuses}),
+            **({} if actor_kind is None else {"actor_kind": actor_kind}),
         )
         rows = self._run(sql, [_to_query_param(p) for p in params], retry=True)
         if not rows:
