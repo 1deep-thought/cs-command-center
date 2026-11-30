@@ -8,6 +8,7 @@ import { BAD, BADGE, BUTTON, GOOD, INPUT, LINK, MUTED, PRIMARY, SECTIONS, STICKY
 import { HEADER_ROW } from "@/components/renewals/layout";
 import { STEPS, type LiveNote, type LiveView, type RunControl, type StepKey } from "@/types/discovery";
 import { HAT_BANNER, HAT_DOT, HAT_EDGE, STATUS_LABEL } from "./labels";
+import { quadrantOf } from "./outcome";
 
 // The room of a discovery session, the same screen for everyone in it. Delphina staff also get
 // the hat controls. The screen asks the server for the session every few seconds; that is how
@@ -185,12 +186,31 @@ export function RunClient({ initial }: { initial: LiveView }) {
     if (busy) return;
     setBusy(true);
     setNotice(null);
-    const body: RunControl = { base_version: live.version, op_id: crypto.randomUUID(), action, ...(to ? { step: to } : {}) };
+    let version = live.version;
     try {
-      const res = await fetch(`/api/discovery/${id}/run`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      if (res.status === 409) setNotice("Someone else moved the session at the same moment. This is where it is now.");
-      else if (res.status === 401) setNotice("Your sign-in expired. Reload the page and sign in again.");
-      else if (!res.ok) setNotice("That didn't go through. This is where the session is now.");
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        const body: RunControl = { base_version: version, op_id: crypto.randomUUID(), action, ...(to ? { step: to } : {}) };
+        const res = await fetch(`/api/discovery/${id}/run`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (res.status === 409 && attempt === 1) {
+          // Something about the session changed since this screen last looked. If it is still
+          // on the same hat (a colleague rated a use case, say), the press still means what it
+          // meant: send it again against the session as it is now.
+          const now = await fetch(`/api/guest/discovery/${id}/live`, { cache: "no-store" });
+          const fresh = now.ok ? ((await now.json()) as LiveView) : null;
+          if (fresh && fresh.status === live.status && fresh.step === live.step) {
+            version = fresh.version;
+            continue;
+          }
+          setNotice("Someone else moved the session at the same moment. This is where it is now.");
+        } else if (res.status === 409) {
+          setNotice("Someone else moved the session at the same moment. This is where it is now.");
+        } else if (res.status === 401) {
+          setNotice("Your sign-in expired. Reload the page and sign in again.");
+        } else if (!res.ok) {
+          setNotice("That didn't go through. This is where the session is now.");
+        }
+        break;
+      }
     } catch {
       setNotice("The server couldn't be reached, so nothing changed.");
     }
@@ -220,7 +240,10 @@ export function RunClient({ initial }: { initial: LiveView }) {
             <span className={`truncate text-xs ${MUTED}`}>{live.company_name} with Delphina</span>
             <span className={`${BADGE} border-zinc-200 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300`}>{STATUS_LABEL[live.status]}</span>
           </div>
-          <span className={`ml-auto text-xs ${lost ? WARN : MUTED}`} aria-live="polite">
+          <Link href={`/discovery/${id}/review`} className={`ml-auto ${BUTTON} inline-flex items-center`}>
+            Matrix and review
+          </Link>
+          <span className={`text-xs ${lost ? WARN : MUTED}`} aria-live="polite">
             {lost ? "Connection lost. Trying again…" : `You are ${live.me.name}. Updates arrive every few seconds.`}
           </span>
         </header>
@@ -267,7 +290,7 @@ export function RunClient({ initial }: { initial: LiveView }) {
               ? control
                 ? "Start it when everyone is in the room. Everyone's screen follows within a few seconds."
                 : `${live.facilitator_name} from Delphina will start it. This page follows on its own; there is nothing to reload.`
-              : `${count} ${count === 1 ? "point was" : "points were"} captured. Thank you for taking part.`}
+              : `${count} ${count === 1 ? "point was" : "points were"} captured. The outcome is on the “Matrix and review” page.`}
           </p>
         </section>
       )}
@@ -358,6 +381,9 @@ export function RunClient({ initial }: { initial: LiveView }) {
                 {notes.map((n) => (
                   <li key={n.note_id} className={`group/row flex items-start gap-3 rounded-md border border-l-4 border-zinc-200 px-3 py-1.5 dark:border-zinc-800 ${HAT_EDGE[s.hat]}`}>
                     <span className="min-w-0 flex-1 text-[13px] break-words text-zinc-900 dark:text-zinc-100">{n.body}</span>
+                    {quadrantOf(live.ratings[n.note_id]) ? (
+                      <span className={`${BADGE} shrink-0 border-zinc-200 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300`}>{quadrantOf(live.ratings[n.note_id])?.name}</span>
+                    ) : null}
                     <span className={`shrink-0 text-xs ${MUTED}`}>
                       {n.mine ? "You" : n.author_name}
                       {n.author_kind === "delphina" ? " · Delphina" : ""}

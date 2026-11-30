@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from api._lib.discovery import STEP_KEYS, SessionPatch, patch_session
-from api._lib.discovery_live import NoteIn, RunControl, add_note, control, live_view, my_session, seat
+from api._lib.discovery_live import ChoiceIn, NoteIn, RatingIn, RunControl, add_note, control, live_view, my_session, seat, set_choice, set_rating
 from api._lib.discovery_sql import build_live, build_note_insert, build_note_remove, participant_sql
 from tests.test_discovery import STAFF, is_staff, made
 
@@ -145,3 +145,91 @@ def test_live_sql_guards():
     who = participant_sql("p.d.session")
     assert "LOWER(JSON_VALUE(p, '$.email')) = @email" in who and "s.deleted_at IS NULL" in who
     assert set(STEP_KEYS) >= {"white", "green"}
+
+
+def ideas_room():
+    """A running session on the Green hat with two use cases and one fact."""
+    repo, sid = room()
+    move(repo, sid, "start")
+    move(repo, sid, "goto", "white")
+    fact = note("white", "Three source systems")
+    post(repo, sid, PRIYA, fact)
+    move(repo, sid, "goto", "green")
+    a, b = note("green", "Self-serve denial breakdown"), note("green", "Weekly lag report")
+    post(repo, sid, PRIYA, a)
+    post(repo, sid, STAFF, b, staff=True)
+    return repo, sid, str(a.note_id), str(b.note_id), str(fact.note_id)
+
+
+def view_of(repo, sid, email=PRIYA, staff=False):
+    row = repo.live(sid)
+    return live_view(row, seat(row, email, staff))
+
+
+def test_use_cases_are_placed_on_the_2x2_and_taken_forward():
+    repo, sid, a, b, fact = ideas_room()
+    rate = lambda note_id, value, effort: set_rating(repo, sid, note_id, RatingIn(op_id=uuid4(), value=value, effort=effort), STAFF)  # noqa: E731
+    assert rate(a, "high", "low") == "applied" and rate(b, "high", None) == "applied"
+    assert rate(fact, "high", "low") == "not_an_idea" and rate(str(uuid4()), "high", "low") == "not_an_idea"
+    seen = view_of(repo, sid)  # participants see the outcome too
+    assert {k: (v.value, v.effort) for k, v in seen.ratings.items()} == {a: ("high", "low"), b: ("high", None)}
+    assert rate(b, None, None) == "applied" and set(view_of(repo, sid).ratings) == {a}
+
+    pick = lambda note_id, **kw: set_choice(repo, sid, note_id, ChoiceIn(op_id=uuid4(), **kw), STAFF)  # noqa: E731
+    assert pick(a, chosen=True, owner="Priya Rao", next_step="List the payer fields") == "applied"
+    assert pick(b, chosen=True) == "applied"
+    assert pick(a, chosen=True, owner="Sam Lee", next_step="List the payer fields") == "applied"  # edited in place
+    assert [(c.note_id, c.owner) for c in view_of(repo, sid).chosen] == [(a, "Sam Lee"), (b, None)]
+    assert pick(b, chosen=False) == "applied" and pick(fact, chosen=True) == "not_an_idea"
+    assert [c.note_id for c in view_of(repo, sid).chosen] == [a]
+
+    # The hat and the board live in one row: rating never undoes a hat change, or the reverse.
+    move(repo, sid, "goto", "yellow")
+    assert view_of(repo, sid).step == "yellow" and set(view_of(repo, sid).ratings) == {a}
+    assert rate(b, "low", "high") == "applied" and view_of(repo, sid).step == "yellow"
+
+    # A use case that is removed drops off the matrix and the list.
+    repo.remove_note(session_id=sid, note_id=a, email=STAFF, own_only=False)
+    after = view_of(repo, sid)
+    assert set(after.ratings) == {b} and after.chosen == []
+    text = after.model_dump_json()
+    assert PRIYA not in text and STAFF not in text
+
+
+def test_outcome_saves_are_safe_to_retry_and_ride_out_a_colleagues_save():
+    repo, sid, a, b, _ = ideas_room()
+    body = RatingIn(op_id=uuid4(), value="high", effort="high")
+    writes = repo.writes
+    assert set_rating(repo, sid, a, body, STAFF) == "applied" and set_rating(repo, sid, a, body, STAFF) == "applied"
+    assert repo.writes == writes + 1
+    repo.lose_race = True  # every attempt loses to someone else's save
+    assert set_rating(repo, sid, b, RatingIn(op_id=uuid4(), value="low", effort="low"), STAFF) == "busy"
+    repo.lose_race = False
+    repo.lose_next = 1  # the first attempt loses, the second lands; the earlier rating is kept
+    assert set_rating(repo, sid, b, RatingIn(op_id=uuid4(), value="low", effort="low"), STAFF) == "applied"
+    assert {k: v.value for k, v in view_of(repo, sid).ratings.items()} == {a: "high", b: "low"}
+    assert set_rating(repo, "nope", a, body, STAFF) == "not_found"
+    planned, r = made()
+    assert set_rating(planned, r.session.session_id, a, RatingIn(op_id=uuid4(), value="low", effort="low"), STAFF) == "not_started"
+    for bad in ({"value": "medium", "effort": "low"}, {"value": "high"}, {"value": "high", "effort": "low", "note": "x"}):
+        with pytest.raises(ValidationError):
+            RatingIn(op_id=uuid4(), **bad)
+    with pytest.raises(ValidationError):
+        ChoiceIn(op_id=uuid4(), chosen=True, owner="x" * 121)
+
+
+def test_at_most_ten_use_cases_are_taken_forward_and_a_damaged_board_is_ignored():
+    repo, sid, a, b, _ = ideas_room()
+    # Choices whose use case was removed long ago do not count toward the limit.
+    repo.rows[sid]["board"]["chosen"] = [{"note_id": f"old-{i}"} for i in range(10)]
+    assert set_choice(repo, sid, a, ChoiceIn(op_id=uuid4(), chosen=True), STAFF) == "applied"
+    assert [c["note_id"] for c in repo.rows[sid]["board"]["chosen"]] == [a]
+    for _ in range(10):
+        post(repo, sid, STAFF, note("green", "Another idea"), staff=True)
+    extra = [n["note_id"] for n in repo.live(sid)["notes"] if n["body"] == "Another idea"]
+    for note_id in extra[:9]:
+        assert set_choice(repo, sid, note_id, ChoiceIn(op_id=uuid4(), chosen=True), STAFF) == "applied"
+    assert set_choice(repo, sid, extra[9], ChoiceIn(op_id=uuid4(), chosen=True), STAFF) == "too_many"
+    repo.rows[sid]["board"].update(ratings={a: {"value": "huge"}, b: "nonsense", "gone": {"value": "high"}}, chosen="nonsense")
+    seen = view_of(repo, sid)
+    assert seen.ratings == {} and seen.chosen == []

@@ -154,7 +154,26 @@ def test_a_session_runs_with_staff_moving_the_hats_and_everyone_adding_points(mo
     assert room["me"]["can_control"] is True and room["notes"][0]["mine"] is False
     assert staff.delete(f"{LIVE}/{sid}/notes/{note_id}").status_code == 204
     assert staff.get(f"{LIVE}/{sid}/live").json()["notes"] == []
+    # The outcome: staff place a use case on the 2x2 and take it forward; participants see it.
+    press("goto", "green")
+    idea = str(uuid4())
+    assert staff.post(f"{LIVE}/{sid}/notes", json={"note_id": idea, "step": "green", "body": "Self-serve denial breakdown"}).status_code == 201
+    rating, choice = f"{one}/ideas/{idea}/rating", f"{one}/ideas/{idea}/choice"
+    assert staff.post(rating, json={"op_id": str(uuid4()), "value": "high", "effort": "low"}).status_code == 204
+    assert staff.post(choice, json={"op_id": str(uuid4()), "chosen": True, "owner": "Priya Rao", "next_step": "List the fields"}).status_code == 204
+    assert staff.post(rating, json={"op_id": str(uuid4()), "value": "medium", "effort": "low"}).status_code == 422
+    assert staff.post(f"{one}/ideas/{uuid4()}/rating", json={"op_id": str(uuid4()), "value": "high", "effort": "low"}).json() == {"detail": "not_an_idea"}
+    assert staff.post(f"{URL}/nope/ideas/{idea}/rating", json={"op_id": str(uuid4()), "value": "high", "effort": "low"}).status_code == 404
+    priya = as_user(repo, PRIYA, "prospect")
+    seen = priya.get(f"{LIVE}/{sid}/live").json()
+    assert seen["ratings"] == {idea: {"value": "high", "effort": "low"}}
+    assert seen["chosen"] == [{"note_id": idea, "owner": "Priya Rao", "next_step": "List the fields"}]
+    assert priya.post(rating, json={"op_id": str(uuid4()), "value": "low", "effort": "low"}).status_code == 401  # staff only
+    assert priya.post(choice, json={"op_id": str(uuid4()), "chosen": False}).status_code == 401
+    staff = as_user(repo, STAFF, "delphina")
+
     assert press("end").status_code == 204
+    assert staff.post(rating, json={"op_id": str(uuid4()), "value": "high", "effort": "high"}).status_code == 204  # still editable once done
     assert staff.post(f"{LIVE}/{sid}/notes", json={**add, "note_id": str(uuid4())}).json() == {"detail": "not_running"}
 
 

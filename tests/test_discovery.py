@@ -33,6 +33,7 @@ class FakeDiscovery:
         self.rows: dict[str, dict] = {}
         self.writes = 0
         self.lose_race = False  # someone else saves between our read and our write
+        self.lose_next = 0  # ...for this many writes only
 
     def list_sessions(self):
         return [dict(r) for r in self.rows.values()]
@@ -54,8 +55,9 @@ class FakeDiscovery:
 
     def update_session(self, session_id, *, base_version, op_id, actor, columns, board):
         row = self.rows.get(session_id)
-        if self.lose_race and row:
+        if (self.lose_race or self.lose_next > 0) and row:
             row["version"] += 1
+            self.lose_next = max(0, self.lose_next - 1)
         if not row or row["version"] != base_version:
             return
         self.writes += 1

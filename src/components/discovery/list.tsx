@@ -20,6 +20,7 @@ const COLUMNS = [
   { label: "Status", width: 100, align: "text-left" },
   { label: "Facilitator", width: 140, align: "text-left" },
   { label: "Participants", width: 100, align: "text-right" },
+  { label: "Use cases", width: 90, align: "text-right" },
   { label: "Updated", width: 120, align: "text-right" },
 ];
 
@@ -70,6 +71,11 @@ export async function DiscoveryList() {
               <Link href={`/discovery/${s.session_id}`} className={`font-medium ${LINK}`}>
                 {s.title}
               </Link>
+              {s.status === "done" ? (
+                <Link href={`/discovery/${s.session_id}/review`} className={`ml-3 text-xs ${LINK}`}>
+                  Review
+                </Link>
+              ) : null}
             </td>
             <td className={`${CELL} truncate`}>
               {s.company_name}
@@ -80,6 +86,7 @@ export async function DiscoveryList() {
             </td>
             <td className={`${CELL} truncate`}>{localPart(s.facilitator_email)}</td>
             <td className={`${CELL} text-right tabular-nums`}>{s.participant_count}</td>
+            <td className={`${CELL} text-right tabular-nums`}>{s.use_case_count}</td>
             <td className={`${CELL} text-right tabular-nums`}>{formatDate(s.updated_at)}</td>
           </tr>
         ))}
@@ -115,7 +122,7 @@ function MySessions({ sessions }: { sessions: MySession[] }) {
         {sessions.map((s) => (
           <tr key={s.session_id} className={ROW}>
             <td className={`${CELL} truncate`}>
-              <Link href={`/discovery/${s.session_id}/run`} className={`font-medium ${LINK}`}>
+              <Link href={s.status === "done" ? `/discovery/${s.session_id}/review` : `/discovery/${s.session_id}/run`} className={`font-medium ${LINK}`}>
                 {s.title}
               </Link>
             </td>

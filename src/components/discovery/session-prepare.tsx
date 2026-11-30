@@ -253,6 +253,11 @@ export function SessionPrepare({ session: initial, invited }: { session: Session
           <Link href={`/discovery/${session.session_id}/run`} className={`ml-auto ${BUTTON} inline-flex items-center`}>
             Open the session room
           </Link>
+          {session.status === "planned" ? null : (
+            <Link href={`/discovery/${session.session_id}/review`} className={`${BUTTON} inline-flex items-center`}>
+              Matrix and review
+            </Link>
+          )}
           <span className={`text-xs ${pending > 0 ? MUTED : GOOD}`} aria-live="polite">
             {pending > 0 ? `Saving ${pending === 1 ? "a change" : `${pending} changes`}…` : "All changes saved"}
           </span>

@@ -16,6 +16,17 @@ SELECT = (
     "scheduled_at, held_at, TO_JSON_STRING(board) AS board, note_count, use_case_count, version, last_save_id, "
     "created_by, created_at, updated_by, updated_at"
 )
+def _count(where: str = "") -> str:
+    return f"(SELECT COUNT(*) FROM `{pov_table('discovery_note')}` n WHERE n.session_id = s.session_id AND n.deleted_at IS NULL{where})"
+
+
+def _list_select() -> str:
+    ideas = _count(" AND n.hat = 'green'")  # the points written under the Green hat are the use cases
+    select = SELECT.replace("note_count, use_case_count", f"{_count()} AS note_count, {ideas} AS use_case_count")
+    assert " AS use_case_count" in select, "SELECT no longer lists note_count, use_case_count together"
+    return select
+
+
 def _row(row: Any) -> dict[str, Any]:
     out = dict(row.items())
     raw = out.get("board")
@@ -29,8 +40,9 @@ def _row(row: Any) -> dict[str, Any]:
 class BigQueryDiscoveryRepo(BigQueryPovRepo):
     def list_sessions(self) -> list[dict[str, Any]]:
         rows = self._run(
-            f"SELECT {SELECT} FROM `{pov_table('discovery_session')}` WHERE deleted_at IS NULL "
-            "ORDER BY updated_at DESC LIMIT 200",  # note_count here is the stored column; the run screen counts live
+            # The counts are counted, not read from the stored columns (nothing keeps those current).
+            f"SELECT {_list_select()} FROM `{pov_table('discovery_session')}` s WHERE s.deleted_at IS NULL "
+            "ORDER BY s.updated_at DESC LIMIT 200",
             [],
         )
         return [_row(r) for r in rows]

@@ -27,7 +27,7 @@ from api._lib.discovery import (
     remove_session,
     view,
 )
-from api._lib.discovery_live import RunControl, control
+from api._lib.discovery_live import ChoiceIn, OutcomeResult, RatingIn, RunControl, control, set_choice, set_rating
 from api._lib.pov_bigquery import CREDENTIALS_ENV
 from api.pov_routes import get_staff_check
 
@@ -111,3 +111,27 @@ def run(session_id: SessionId, body: RunControl, staff: Staff, repo: Repo):
     if result.kind == "conflict":
         raise HTTPException(status_code=409, detail="version_conflict")
     return Response(status_code=204)
+
+
+def _outcome(result: OutcomeResult) -> Response:
+    if result == "applied":
+        return Response(status_code=204)
+    if result == "not_found":
+        raise HTTPException(status_code=404, detail="session_not_found")
+    if result == "busy":  # others kept saving in between, three times over
+        raise HTTPException(status_code=409, detail="busy")
+    raise HTTPException(status_code=422, detail=result)
+
+
+@router.post("/{session_id}/ideas/{note_id}/rating", status_code=204)
+def rate(session_id: SessionId, note_id: UUID, body: RatingIn, staff: Staff, repo: Repo):
+    """Place a use case on the 2x2 (value and effort, Low or High). Anyone at Delphina.
+    422 "not_an_idea" (only points from the Green hat are use cases) | "not_started"."""
+    return _outcome(set_rating(repo, session_id, str(note_id), body, staff.email))
+
+
+@router.post("/{session_id}/ideas/{note_id}/choice", status_code=204)
+def choose(session_id: SessionId, note_id: UUID, body: ChoiceIn, staff: Staff, repo: Repo):
+    """Take a use case forward (with an owner and next step), or drop it from that list.
+    422 "not_an_idea" | "not_started" | "too_many"."""
+    return _outcome(set_choice(repo, session_id, str(note_id), body, staff.email))

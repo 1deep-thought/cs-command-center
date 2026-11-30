@@ -115,6 +115,41 @@ export interface LiveNote {
   created_at: string;
 }
 
+export type Level = "low" | "high";
+
+/** Where a use case sits on the 2x2. Either side may still be unrated. */
+export interface Rating {
+  value: Level | null;
+  effort: Level | null;
+}
+
+export interface Chosen {
+  note_id: string;
+  /** A name as typed, never an email address. */
+  owner: string | null;
+  next_step: string | null;
+}
+
+/** POST /api/discovery/{id}/ideas/{note_id}/rating (Delphina staff). Replaces that use case's
+ * rating; both null clears it. 422 "not_an_idea" | "not_started"; 409 "busy". */
+export interface RatingIn {
+  op_id: string;
+  value: Level | null;
+  effort: Level | null;
+}
+
+/** POST /api/discovery/{id}/ideas/{note_id}/choice (Delphina staff). 422 "not_an_idea" |
+ * "not_started" | "too_many"; 409 "busy". */
+export interface ChoiceIn {
+  op_id: string;
+  chosen: boolean;
+  owner?: string | null;
+  next_step?: string | null;
+}
+
+/** The step whose points are the session's use cases. */
+export const IDEA_STEP: StepKey = "green";
+
 export interface LiveView {
   session_id: string;
   title: string;
@@ -129,6 +164,12 @@ export interface LiveView {
   facilitator_name: string;
   participant_names: string[];
   notes: LiveNote[];
+  held_at: string | null;
+  /** The outcome: each use case's place on the 2x2, keyed by its note_id. Use cases are the
+   * points written under the Green hat. */
+  ratings: Record<string, Rating>;
+  /** The use cases the group decided to take forward, in the order they were chosen. */
+  chosen: Chosen[];
   /** The server's clock, for the countdown (screens' own clocks differ). */
   server_time: string;
   me: { name: string; kind: "delphina" | "participant"; can_control: boolean };
