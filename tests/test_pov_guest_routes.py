@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from api._lib.auth import require_delphina, require_user
+from api._lib.auth import require_delfina, require_user
 from api._lib.auth_core import Principal
 from api.index import PUBLIC_PATHS, app
 from api.pov_guest_routes import get_guest_repo
@@ -119,16 +119,16 @@ def test_a_plan_they_are_not_on_does_not_exist_for_them():
     assert as_prospect(draft).get(f"{GUEST}/povs/p1/plan").status_code == 404
 
 
-def test_delphina_staff_do_not_use_the_guest_plan_routes():
+def test_delfina_staff_do_not_use_the_guest_plan_routes():
     repo, _ = seeded()
     app.dependency_overrides[require_user] = lambda: Principal(email=STAFF, is_admin=True)
     app.dependency_overrides[get_guest_repo] = lambda: repo
     c = TestClient(app)
     assert c.get(f"{GUEST}/povs/p1/plan").status_code == 404 and c.get(f"{GUEST}/povs").json() == []
-    assert c.get(f"{GUEST}/me").json() == {"email": STAFF, "kind": "delphina", "is_admin": True}
+    assert c.get(f"{GUEST}/me").json() == {"email": STAFF, "kind": "delfina", "is_admin": True}
 
 
-def test_a_prospect_adds_and_edits_pain_points_and_criteria_but_nothing_that_is_delphinas():
+def test_a_prospect_adds_and_edits_pain_points_and_criteria_but_nothing_that_is_delfinas():
     repo, _ = seeded()
     c = as_prospect(repo)
     made = c.post(f"{GUEST}/povs/p1/pain-points", json={"title": "Month-end takes 9 days", "op_id": str(uuid4())})
@@ -155,15 +155,15 @@ def test_a_prospect_removes_only_what_they_added():
     repo, _ = seeded()
     c = as_prospect(repo)
     theirs = next(v for (k, _), v in repo.items.items() if k == "pain_point" and v["title"] == "Mine")
-    delphinas = next(v for (k, _), v in repo.items.items() if k == "pain_point" and v["title"] == "Slow close")
+    delfinas = next(v for (k, _), v in repo.items.items() if k == "pain_point" and v["title"] == "Slow close")
     params = {"base_version": 1, "op_id": str(uuid4())}
-    r = c.delete(f"{GUEST}/povs/p1/pain-points/{delphinas['pain_point_id']}", params=params)
+    r = c.delete(f"{GUEST}/povs/p1/pain-points/{delfinas['pain_point_id']}", params=params)
     assert (r.status_code, r.json()["detail"]) == (403, "not_yours")
     assert c.delete(f"{GUEST}/povs/p1/pain-points/{theirs['pain_point_id']}", params=params).status_code == 204
     assert c.delete(f"{GUEST}/povs/p1/pain-points/nope", params=params).status_code == 404
 
 
-def test_a_bad_body_is_a_422_and_a_verified_value_is_delphinas():
+def test_a_bad_body_is_a_422_and_a_verified_value_is_delfinas():
     repo, _ = seeded()
     c = as_prospect(repo)
     theirs = next(v for (k, _), v in repo.items.items() if k == "pain_point" and v["created_by"] == PROSPECT)
@@ -221,7 +221,7 @@ def test_a_member_votes_on_importance_before_lock_and_on_the_outcome_after():
     assert c.post(url, json={"kind": "outcome", "value": 100}).status_code == 409
 
 
-def test_delphina_staff_cannot_vote():
+def test_delfina_staff_cannot_vote():
     repo, _ = seeded()
     app.dependency_overrides[require_user] = lambda: Principal(email=STAFF, is_admin=True)
     app.dependency_overrides[get_guest_repo] = lambda: repo
@@ -236,9 +236,9 @@ def test_delphina_staff_cannot_vote():
 def test_an_editor_invites_a_stakeholder_and_takes_the_access_away_again():
     repo, sid = seeded()
     repo.members = [m for m in repo.members if m["role"] != "prospect"]  # nobody invited yet
-    app.dependency_overrides[require_delphina] = lambda: Principal(email=STAFF, is_admin=False)  # the assigned AE
+    app.dependency_overrides[require_delfina] = lambda: Principal(email=STAFF, is_admin=False)  # the assigned AE
     app.dependency_overrides[get_item_repo] = lambda: repo
-    app.dependency_overrides[get_staff_check] = lambda: (lambda email: email.endswith("@delphina.example"))
+    app.dependency_overrides[get_staff_check] = lambda: (lambda email: email.endswith("@delfina.example"))
     c = TestClient(app)
     url = f"/api/py/pov/p1/stakeholders/{sid}/access"
     assert c.post(url, json={"op_id": str(uuid4())}).status_code == 204
@@ -250,5 +250,5 @@ def test_an_editor_invites_a_stakeholder_and_takes_the_access_away_again():
     assert c.post("/api/py/pov/p1/stakeholders/nope/access", json={"op_id": str(uuid4())}).status_code == 404
 
     # Someone not on the plan's team cannot invite anyone.
-    app.dependency_overrides[require_delphina] = lambda: Principal(email="colleague@delphina.example", is_admin=False)
+    app.dependency_overrides[require_delfina] = lambda: Principal(email="colleague@delfina.example", is_admin=False)
     assert TestClient(app).post(url, json={"op_id": str(uuid4())}).status_code == 403

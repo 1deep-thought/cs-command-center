@@ -2,7 +2,7 @@
 //
 // Prospect members vote on each success criterion: how important it is while the plan is being
 // agreed, and whether it was met once the plan is locked. Votes never change the plan; the
-// recorded weights and score stay Delphina's, and what members say is shown beside them.
+// recorded weights and score stay Delfina's, and what members say is shown beside them.
 
 export type VoteKind = "importance" | "outcome";
 

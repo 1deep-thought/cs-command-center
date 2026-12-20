@@ -7,11 +7,11 @@ import { usePathname } from "next/navigation";
 // away with the page (not sticky), which leaves each page's own sticky header at the top.
 
 const ITEMS = [
-  { href: "/", label: "Renewals", staffOnly: true, match: (path: string) => path === "/" },
-  { href: "/pov", label: "Proof of Value", staffOnly: false, match: (path: string) => path === "/pov" || path.startsWith("/pov/") },
   { href: "/discovery", label: "Discovery", staffOnly: false, match: (path: string) => path === "/discovery" || path.startsWith("/discovery/") },
+  { href: "/pov", label: "Proof of Value", staffOnly: false, match: (path: string) => path === "/pov" || path.startsWith("/pov/") },
+  { href: "/", label: "Renewals", staffOnly: true, match: (path: string) => path === "/" },
 ] as const;
-// A prospect's pages mark <html data-guest> (see GuestMark): the Delphina-only tabs hide.
+// A prospect's pages mark <html data-guest> (see GuestMark): the Delfina-only tabs hide.
 // Cosmetic only: the server refuses those pages to a prospect either way.
 const STAFF_ONLY = "[html[data-guest]_&]:hidden";
 
@@ -25,7 +25,7 @@ function Bar({ path }: { path: string | null }) {
   return (
     <div className="border-b border-zinc-200 bg-zinc-50 print:hidden dark:border-zinc-800 dark:bg-zinc-900/60">
       <div className="mx-auto flex h-11 w-full max-w-[1440px] items-center gap-6 px-6">
-        <span className="text-[13px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">CS Command Center</span>
+        <span className="text-[13px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Customer Lifecycle HQ</span>
         <nav aria-label="Main" className="flex items-center gap-1">
           {ITEMS.map((item) => {
             const active = path !== null && item.match(path);

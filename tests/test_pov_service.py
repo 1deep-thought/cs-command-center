@@ -49,7 +49,7 @@ class FakeRepo:
             self.team_log.append((role, old, email, actor))
 
     def staff(self):
-        return [{"email": "a@delphina.example"}, {"email": "b@delphina.example"}]
+        return [{"email": "a@delfina.example"}, {"email": "b@delfina.example"}]
 
     def op_applied(self, pov_id, op_id):
         return (pov_id, op_id) in self.ops
@@ -83,7 +83,7 @@ def repo():
 
 @pytest.fixture
 def pov(repo):
-    return create_pov(repo, PovCreate(title="Acme PoV", prospect_name="Acme"), "a@delphina.example")
+    return create_pov(repo, PovCreate(title="Acme PoV", prospect_name="Acme"), "a@delfina.example")
 
 
 def patch(base_version=1, **fields):
@@ -92,57 +92,57 @@ def patch(base_version=1, **fields):
 
 def test_create_starts_in_draft_at_version_1(pov):
     assert (pov.status, pov.version, pov.seq) == ("draft", 1, 1)
-    assert pov.owner_email == "a@delphina.example"
+    assert pov.owner_email == "a@delfina.example"
 
 
 def test_patch_changes_only_sent_fields_and_bumps_version(repo, pov):
-    r = patch_pov(repo, pov.pov_id, patch(title="Acme expansion PoV"), "b@delphina.example")
+    r = patch_pov(repo, pov.pov_id, patch(title="Acme expansion PoV"), "b@delfina.example")
     assert r.kind == "applied"
     assert r.pov.title == "Acme expansion PoV"
     assert r.pov.prospect_name == "Acme"
-    assert r.pov.version == 2 and r.pov.updated_by == "b@delphina.example"
+    assert r.pov.version == 2 and r.pov.updated_by == "b@delfina.example"
 
 
 def test_stale_version_conflicts_and_returns_current(repo, pov):
-    patch_pov(repo, pov.pov_id, patch(title="First"), "a@delphina.example")
-    r = patch_pov(repo, pov.pov_id, patch(base_version=1, title="Second"), "b@delphina.example")
+    patch_pov(repo, pov.pov_id, patch(title="First"), "a@delfina.example")
+    r = patch_pov(repo, pov.pov_id, patch(base_version=1, title="Second"), "b@delfina.example")
     assert r.kind == "conflict"
     assert r.pov.title == "First"
 
 
 def test_retrying_an_applied_operation_succeeds(repo, pov):
     p = patch(title="Once")
-    assert patch_pov(repo, pov.pov_id, p, "a@delphina.example").kind == "applied"
-    again = patch_pov(repo, pov.pov_id, p, "a@delphina.example")
+    assert patch_pov(repo, pov.pov_id, p, "a@delfina.example").kind == "applied"
+    again = patch_pov(repo, pov.pov_id, p, "a@delfina.example")
     assert again.kind == "applied"
     assert again.pov.version == 2  # not applied twice
 
 
 def test_losing_the_race_at_write_time_is_a_conflict(repo, pov):
     repo.race_next = True
-    assert patch_pov(repo, pov.pov_id, patch(title="Late"), "a@delphina.example").kind == "conflict"
+    assert patch_pov(repo, pov.pov_id, patch(title="Late"), "a@delfina.example").kind == "conflict"
 
 
 @pytest.mark.parametrize("status", ["locked", "decided"])
 def test_locked_plan_is_frozen(repo, pov, status):
     repo.rows[pov.pov_id] = pov.model_copy(update={"status": status})
-    assert patch_pov(repo, pov.pov_id, patch(title="Nope"), "a@delphina.example").kind == "frozen"
+    assert patch_pov(repo, pov.pov_id, patch(title="Nope"), "a@delfina.example").kind == "frozen"
 
 
 def test_missing_pov_is_not_found(repo):
-    assert patch_pov(repo, "nope", patch(title="x"), "a@delphina.example").kind == "not_found"
+    assert patch_pov(repo, "nope", patch(title="x"), "a@delfina.example").kind == "not_found"
 
 
 def test_end_before_start_is_invalid_even_across_fields(repo, pov):
     repo.rows[pov.pov_id] = pov.model_copy(update={"start_date": date(2026, 12, 10)})
-    r = patch_pov(repo, pov.pov_id, patch(end_date=date(2026, 12, 1)), "a@delphina.example")
+    r = patch_pov(repo, pov.pov_id, patch(end_date=date(2026, 12, 1)), "a@delfina.example")
     assert (r.kind, r.code) == ("invalid", "invalid_dates")
 
 
 def test_go_threshold_must_exceed_no_go(repo, pov):
-    r = patch_pov(repo, pov.pov_id, patch(go_threshold=60, no_go_threshold=80), "a@delphina.example")
+    r = patch_pov(repo, pov.pov_id, patch(go_threshold=60, no_go_threshold=80), "a@delfina.example")
     assert (r.kind, r.code) == ("invalid", "invalid_thresholds")
-    ok = patch_pov(repo, pov.pov_id, patch(go_threshold=80, no_go_threshold=60), "a@delphina.example")
+    ok = patch_pov(repo, pov.pov_id, patch(go_threshold=80, no_go_threshold=60), "a@delfina.example")
     assert ok.kind == "applied"
 
 
@@ -182,20 +182,20 @@ def test_rules_helpers():
 def test_twin_request_that_loses_the_race_still_reports_success(repo, pov):
     repo.race_next = True
     repo.race_is_twin = True
-    assert patch_pov(repo, pov.pov_id, patch(title="Twin"), "a@delphina.example").kind == "applied"
+    assert patch_pov(repo, pov.pov_id, patch(title="Twin"), "a@delfina.example").kind == "applied"
 
 
 def test_create_with_same_op_id_is_idempotent(repo):
     op = uuid4()
-    first = create_pov(repo, PovCreate(op_id=op, title="T", prospect_name="A"), "a@delphina.example")
-    again = create_pov(repo, PovCreate(op_id=op, title="T", prospect_name="A"), "a@delphina.example")
+    first = create_pov(repo, PovCreate(op_id=op, title="T", prospect_name="A"), "a@delfina.example")
+    again = create_pov(repo, PovCreate(op_id=op, title="T", prospect_name="A"), "a@delfina.example")
     assert first.pov_id == again.pov_id == str(op)
     assert len(repo.rows) == 1
 
 
 # ------------------------------------------------------------------ account link and handover
 
-STAFF = {"a@delphina.example", "b@delphina.example"}
+STAFF = {"a@delfina.example", "b@delfina.example"}
 
 
 def is_staff(email):
@@ -205,37 +205,37 @@ def is_staff(email):
 @pytest.mark.parametrize("status", ["locked", "decided"])
 def test_account_link_and_owner_may_change_after_lock(repo, pov, status):
     repo.rows[pov.pov_id] = pov.model_copy(update={"status": status})
-    r = patch_pov(repo, pov.pov_id, patch(account_id="acct_123"), "b@delphina.example")
+    r = patch_pov(repo, pov.pov_id, patch(account_id="acct_123"), "b@delfina.example")
     assert r.kind == "applied" and r.pov.account_id == "acct_123"
-    r = patch_pov(repo, pov.pov_id, patch(base_version=2, owner_email="b@delphina.example"), "a@delphina.example", is_staff=is_staff)
-    assert r.kind == "applied" and r.pov.owner_email == "b@delphina.example"
+    r = patch_pov(repo, pov.pov_id, patch(base_version=2, owner_email="b@delfina.example"), "a@delfina.example", is_staff=is_staff)
+    assert r.kind == "applied" and r.pov.owner_email == "b@delfina.example"
     # ...but a plan field sent alongside is still refused.
     mixed = patch(base_version=3, account_id="acct_9", title="Nope")
-    assert patch_pov(repo, pov.pov_id, mixed, "b@delphina.example").kind == "frozen"
+    assert patch_pov(repo, pov.pov_id, mixed, "b@delfina.example").kind == "frozen"
 
 
 def test_only_owner_or_admin_hands_a_plan_over(repo, pov):
-    hand = lambda: patch(owner_email="b@delphina.example")  # noqa: E731
-    r = patch_pov(repo, pov.pov_id, hand(), "b@delphina.example", is_staff=is_staff)
+    hand = lambda: patch(owner_email="b@delfina.example")  # noqa: E731
+    r = patch_pov(repo, pov.pov_id, hand(), "b@delfina.example", is_staff=is_staff)
     assert (r.kind, r.code) == ("forbidden", "owner_only")
-    assert repo.rows[pov.pov_id].owner_email == "a@delphina.example"
-    r = patch_pov(repo, pov.pov_id, hand(), "b@delphina.example", is_admin=True, is_staff=is_staff)
-    assert r.kind == "applied" and r.pov.owner_email == "b@delphina.example"
+    assert repo.rows[pov.pov_id].owner_email == "a@delfina.example"
+    r = patch_pov(repo, pov.pov_id, hand(), "b@delfina.example", is_admin=True, is_staff=is_staff)
+    assert r.kind == "applied" and r.pov.owner_email == "b@delfina.example"
 
 
 def test_new_owner_must_have_access(repo, pov):
-    r = patch_pov(repo, pov.pov_id, patch(owner_email="Stranger@Example.com"), "a@delphina.example", is_staff=is_staff)
+    r = patch_pov(repo, pov.pov_id, patch(owner_email="Stranger@Example.com"), "a@delfina.example", is_staff=is_staff)
     assert (r.kind, r.code) == ("invalid", "owner_not_staff")
     # No way to check access: refuse, never guess.
-    r = patch_pov(repo, pov.pov_id, patch(owner_email="b@delphina.example"), "a@delphina.example")
+    r = patch_pov(repo, pov.pov_id, patch(owner_email="b@delfina.example"), "a@delfina.example")
     assert (r.kind, r.code) == ("invalid", "owner_not_staff")
 
 
 def test_same_owner_is_not_a_handover(repo, pov):
     # Anyone may send the unchanged owner along with another field (the details form does).
-    r = patch_pov(repo, pov.pov_id, patch(title="Renamed", owner_email="A@delphina.example"), "b@delphina.example")
-    assert r.kind == "applied" and r.pov.title == "Renamed" and r.pov.owner_email == "a@delphina.example"
-    only = patch_pov(repo, pov.pov_id, patch(base_version=2, owner_email="a@delphina.example"), "b@delphina.example")
+    r = patch_pov(repo, pov.pov_id, patch(title="Renamed", owner_email="A@delfina.example"), "b@delfina.example")
+    assert r.kind == "applied" and r.pov.title == "Renamed" and r.pov.owner_email == "a@delfina.example"
+    only = patch_pov(repo, pov.pov_id, patch(base_version=2, owner_email="a@delfina.example"), "b@delfina.example")
     assert only.kind == "applied" and only.pov.version == 2  # nothing written
 
 
@@ -248,24 +248,24 @@ def test_owner_cannot_be_cleared():
 
 def test_account_link_and_handover_do_not_count_as_plan_changes(repo, pov):
     # seq is what a recorded Sponsor agreement is checked against: these must not move it.
-    r = patch_pov(repo, pov.pov_id, patch(account_id="acct_1"), "a@delphina.example")
+    r = patch_pov(repo, pov.pov_id, patch(account_id="acct_1"), "a@delfina.example")
     assert (r.pov.seq, r.pov.version) == (1, 2)
-    r = patch_pov(repo, pov.pov_id, patch(base_version=2, owner_email="b@delphina.example"), "a@delphina.example", is_staff=is_staff)
+    r = patch_pov(repo, pov.pov_id, patch(base_version=2, owner_email="b@delfina.example"), "a@delfina.example", is_staff=is_staff)
     assert (r.pov.seq, r.pov.version) == (1, 3)
-    r = patch_pov(repo, pov.pov_id, patch(base_version=3, account_id="acct_2", title="Renamed"), "a@delphina.example")
+    r = patch_pov(repo, pov.pov_id, patch(base_version=3, account_id="acct_2", title="Renamed"), "a@delfina.example")
     assert (r.pov.seq, r.pov.version) == (2, 4)
 
 
 def test_non_owner_cannot_slip_a_handover_in_with_another_field(repo, pov):
-    p = patch(title="Renamed", owner_email="b@delphina.example")
-    assert patch_pov(repo, pov.pov_id, p, "b@delphina.example", is_staff=is_staff).kind == "forbidden"
+    p = patch(title="Renamed", owner_email="b@delfina.example")
+    assert patch_pov(repo, pov.pov_id, p, "b@delfina.example", is_staff=is_staff).kind == "forbidden"
     assert repo.rows[pov.pov_id].title == "Acme PoV" and repo.rows[pov.pov_id].version == 1
     # Replaying the refused operation writes nothing either.
-    assert patch_pov(repo, pov.pov_id, p, "b@delphina.example", is_staff=is_staff).kind == "forbidden"
-    assert repo.rows[pov.pov_id].owner_email == "a@delphina.example"
+    assert patch_pov(repo, pov.pov_id, p, "b@delfina.example", is_staff=is_staff).kind == "forbidden"
+    assert repo.rows[pov.pov_id].owner_email == "a@delfina.example"
 
 
 def test_locked_plan_stays_frozen_when_the_unchanged_owner_rides_along(repo, pov):
     repo.rows[pov.pov_id] = pov.model_copy(update={"status": "locked"})
-    p = patch(title="Nope", owner_email="a@delphina.example")
-    assert patch_pov(repo, pov.pov_id, p, "a@delphina.example", is_staff=is_staff).kind == "frozen"
+    p = patch(title="Nope", owner_email="a@delfina.example")
+    assert patch_pov(repo, pov.pov_id, p, "a@delfina.example", is_staff=is_staff).kind == "frozen"

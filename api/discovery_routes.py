@@ -1,5 +1,5 @@
-"""Discovery session endpoints for Delphina staff (behind require_delphina). Anyone at
-Delphina can see and change a session. Participants from the customer's side get their own
+"""Discovery session endpoints for Delfina staff (behind require_delfina). Anyone at
+Delfina can see and change a session. Participants from the customer's side get their own
 routes with the Run slice; nothing here is open to them."""
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from fastapi.responses import JSONResponse
 
-from api._lib.auth import require_delphina
+from api._lib.auth import require_delfina
 from api._lib.auth_core import Principal
 from api._lib.discovery import (
     Result,
@@ -31,9 +31,9 @@ from api._lib.discovery_live import ChoiceIn, OutcomeResult, RatingIn, RunContro
 from api._lib.pov_bigquery import CREDENTIALS_ENV
 from api.pov_routes import get_staff_check
 
-router = APIRouter(prefix="/api/py/discovery", tags=["discovery"], dependencies=[Depends(require_delphina)])
+router = APIRouter(prefix="/api/py/discovery", tags=["discovery"], dependencies=[Depends(require_delfina)])
 
-Staff = Annotated[Principal, Depends(require_delphina)]
+Staff = Annotated[Principal, Depends(require_delfina)]
 SessionId = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,64}$")]  # a UUID
 
 
@@ -100,7 +100,7 @@ def remove(
 
 @router.post("/{session_id}/run", status_code=204)
 def run(session_id: SessionId, body: RunControl, staff: Staff, repo: Repo):
-    """Start the session, move everyone to a step, end it or carry on. Anyone at Delphina.
+    """Start the session, move everyone to a step, end it or carry on. Anyone at Delfina.
     409 "version_conflict" when someone else moved it first; 422 "already_started" |
     "not_running" | "not_finished"."""
     result = control(repo, session_id, body, staff.email, now=lambda: datetime.now(UTC))
@@ -125,7 +125,7 @@ def _outcome(result: OutcomeResult) -> Response:
 
 @router.post("/{session_id}/ideas/{note_id}/rating", status_code=204)
 def rate(session_id: SessionId, note_id: UUID, body: RatingIn, staff: Staff, repo: Repo):
-    """Place a use case on the 2x2 (value and effort, Low or High). Anyone at Delphina.
+    """Place a use case on the 2x2 (value and effort, Low or High). Anyone at Delfina.
     422 "not_an_idea" (only points from the Green hat are use cases) | "not_started"."""
     return _outcome(set_rating(repo, session_id, str(note_id), body, staff.email))
 

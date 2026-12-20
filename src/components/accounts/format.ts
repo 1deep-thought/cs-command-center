@@ -7,7 +7,7 @@ type Num = number | string | null | undefined;
 
 export const num = (v: Num): number => (v == null ? 0 : Number(v));
 
-/** "drew.banerjee@delphina.ai" → "Drew Banerjee". */
+/** "drew.banerjee@delfina.ai" → "Drew Banerjee". */
 export function person(email: string | null | undefined): string {
   if (!email) return "—";
   return email

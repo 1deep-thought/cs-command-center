@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from api._lib.auth import require_delphina
+from api._lib.auth import require_delfina
 from api._lib.auth_core import Principal
 from api.index import app
 from api.pov_routes import get_repo
@@ -15,7 +15,7 @@ from tests.test_pov_service import FakeRepo
 @pytest.fixture
 def client():
     repo = FakeRepo()
-    app.dependency_overrides[require_delphina] = lambda: Principal(email="a@delphina.example", is_admin=False)
+    app.dependency_overrides[require_delfina] = lambda: Principal(email="a@delfina.example", is_admin=False)
     app.dependency_overrides[get_repo] = lambda: repo
     yield TestClient(app), repo
     app.dependency_overrides.clear()
@@ -32,7 +32,7 @@ def test_create_then_read(client):
     assert r.status_code == 201
     pov = r.json()
     assert pov["status"] == "draft" and pov["version"] == 1
-    assert pov["prospect_domain"] == "acme.com" and pov["owner_email"] == "a@delphina.example"
+    assert pov["prospect_domain"] == "acme.com" and pov["owner_email"] == "a@delfina.example"
     assert c.get(f"/api/py/pov/{pov['pov_id']}").json()["title"] == "Acme PoV"
 
 
@@ -60,7 +60,7 @@ def test_stale_patch_returns_409_with_current_value(client):
     assert r.status_code == 409
     body = r.json()
     assert body["code"] == "version_conflict"
-    assert body["current"]["title"] == "First" and body["changed_by"] == "a@delphina.example"
+    assert body["current"]["title"] == "First" and body["changed_by"] == "a@delfina.example"
 
 
 def test_locked_plan_returns_409_plan_frozen(client):
@@ -86,7 +86,7 @@ def test_invalid_input_is_422(client):
 
 def test_store_not_configured_is_503(monkeypatch):
     monkeypatch.delenv("POV_GOOGLE_CREDENTIALS_JSON", raising=False)
-    app.dependency_overrides[require_delphina] = lambda: Principal(email="a@delphina.example", is_admin=False)
+    app.dependency_overrides[require_delfina] = lambda: Principal(email="a@delfina.example", is_admin=False)
     try:
         assert TestClient(app).get("/api/py/pov").status_code == 503
     finally:
@@ -97,15 +97,15 @@ def test_handover_needs_owner_and_a_person_with_access(client):
     from api.pov_routes import get_staff_check
 
     c, _ = client
-    app.dependency_overrides[get_staff_check] = lambda: (lambda email: email == "b@delphina.example")
+    app.dependency_overrides[get_staff_check] = lambda: (lambda email: email == "b@delfina.example")
     pov = create(c).json()
     url = f"/api/py/pov/{pov['pov_id']}"
     r = c.patch(url, json={"base_version": 1, "op_id": str(uuid4()), "owner_email": "nobody@example.com"})
     assert r.status_code == 422 and r.json()["detail"] == "owner_not_staff"
-    r = c.patch(url, json={"base_version": 1, "op_id": str(uuid4()), "owner_email": "B@delphina.example"})
-    assert r.status_code == 200 and r.json()["owner_email"] == "b@delphina.example"
+    r = c.patch(url, json={"base_version": 1, "op_id": str(uuid4()), "owner_email": "B@delfina.example"})
+    assert r.status_code == 200 and r.json()["owner_email"] == "b@delfina.example"
     # No longer the owner, not assigned, and not an admin: cannot change the plan at all now.
-    r = c.patch(url, json={"base_version": 2, "op_id": str(uuid4()), "owner_email": "a@delphina.example"})
+    r = c.patch(url, json={"base_version": 2, "op_id": str(uuid4()), "owner_email": "a@delfina.example"})
     assert r.status_code == 403 and r.json()["detail"] == "not_assigned"
 
 
@@ -116,11 +116,11 @@ def test_admin_hands_over_and_account_links_on_a_locked_plan(client):
     app.dependency_overrides[get_staff_check] = lambda: (lambda email: True)
     pov = create(c).json()
     url = f"/api/py/pov/{pov['pov_id']}"
-    repo.rows[pov["pov_id"]] = repo.rows[pov["pov_id"]].model_copy(update={"status": "locked", "owner_email": "z@delphina.example"})
-    repo.members[pov["pov_id"]] = [{"email": "a@delphina.example", "role": "se"}]  # a is the assigned Solution Engineer
+    repo.rows[pov["pov_id"]] = repo.rows[pov["pov_id"]].model_copy(update={"status": "locked", "owner_email": "z@delfina.example"})
+    repo.members[pov["pov_id"]] = [{"email": "a@delfina.example", "role": "se"}]  # a is the assigned Solution Engineer
     r = c.patch(url, json={"base_version": 1, "op_id": str(uuid4()), "account_id": "acct_42"})
     assert r.status_code == 200 and r.json()["account_id"] == "acct_42" and r.json()["seq"] == pov["seq"]
     assert c.patch(url, json={"base_version": 2, "op_id": str(uuid4()), "title": "x"}).status_code == 409
-    app.dependency_overrides[require_delphina] = lambda: Principal(email="boss@delphina.example", is_admin=True)
-    r = c.patch(url, json={"base_version": 2, "op_id": str(uuid4()), "owner_email": "b@delphina.example"})
-    assert r.status_code == 200 and r.json()["owner_email"] == "b@delphina.example"
+    app.dependency_overrides[require_delfina] = lambda: Principal(email="boss@delfina.example", is_admin=True)
+    r = c.patch(url, json={"base_version": 2, "op_id": str(uuid4()), "owner_email": "b@delfina.example"})
+    assert r.status_code == 200 and r.json()["owner_email"] == "b@delfina.example"

@@ -18,7 +18,7 @@ import { VotesMatrix, type Voting } from "./votes";
 // points and success criteria until it locks, and nothing else. The server decides all of
 // that; these screens only leave out what a prospect has no use for.
 
-/** Marks the page as a prospect's, so the app bar hides the Delphina-only tabs. */
+/** Marks the page as a prospect's, so the app bar hides the Delfina-only tabs. */
 export function GuestMark() {
   useEffect(() => {
     document.documentElement.dataset.guest = "1";
@@ -47,7 +47,7 @@ export function GuestList({ povs }: { povs: GuestPovListItem[] }) {
         {povs.length === 0 ? (
           <tr className={ROW}>
             <td colSpan={COLUMNS.length} className={`${CELL} ${MUTED}`}>
-              No plan is open to you right now. Your Delphina contact can tell you when it is.
+              No plan is open to you right now. Your Delfina contact can tell you when it is.
             </td>
           </tr>
         ) : null}
@@ -106,7 +106,7 @@ export function GuestPlanClient({ plan: guest }: { plan: GuestPlan }) {
             <StatusBadge status={pov.status} decision={pov.decision} />
           </div>
           <span className={`ml-auto truncate text-xs ${MUTED}`}>
-            {team.ae || team.se ? "Your Delphina team: " : ""}
+            {team.ae || team.se ? "Your Delfina team: " : ""}
             {team.ae ? (
               <>
                 Account Executive{" "}

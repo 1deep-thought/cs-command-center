@@ -1,4 +1,4 @@
-"""Pain point, stakeholder and criterion endpoints (Delphina staff).
+"""Pain point, stakeholder and criterion endpoints (Delfina staff).
 
 No `from __future__ import annotations` here on purpose: the routes are built in a loop
 from per-kind models, and FastAPI needs those annotations as real objects.
@@ -13,7 +13,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from fastapi.responses import JSONResponse, Response
 
-from api._lib.auth import require_delphina
+from api._lib.auth import require_delfina
 from api._lib.auth_core import Principal
 from api._lib.pov_access import editor_of
 from api._lib.pov_bigquery import CREDENTIALS_ENV
@@ -26,9 +26,9 @@ from api.pov_routes import get_staff_check
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/py/pov", tags=["pov-items"], dependencies=[Depends(require_delphina)])
+router = APIRouter(prefix="/api/py/pov", tags=["pov-items"], dependencies=[Depends(require_delfina)])
 
-Staff = Annotated[Principal, Depends(require_delphina)]
+Staff = Annotated[Principal, Depends(require_delfina)]
 PovId = Annotated[str, Path(min_length=1, max_length=64)]
 ItemId = Annotated[str, Path(min_length=1, max_length=64)]
 
@@ -127,7 +127,7 @@ ACCESS = "/{pov_id}/stakeholders/{item_id}/access"
 def grant_access(pov_id: PovId, item_id: ItemId, body: AccessIn, staff: Editor, repo: Repo, is_staff: StaffCheck):
     """Let this stakeholder sign in to the plan with the email on their row. They can then
     edit pain points and success criteria and vote; nothing else. Needs an email, an active
-    stakeholder, and an address that is not Delphina staff."""
+    stakeholder, and an address that is not Delfina staff."""
     stakeholder = repo.get_item(STAKEHOLDER, pov_id, item_id)
     state = repo.team(pov_id) or {}  # type: ignore[attr-defined]
     live = invited_stakeholders(list(state.get("members") or []), [stakeholder] if stakeholder else [])

@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from api._lib.auth import require_delphina
+from api._lib.auth import require_delfina
 from api._lib.auth_core import Principal
 from api.index import app
 from api.pov_item_routes import get_item_repo
@@ -18,7 +18,7 @@ BASE = "/api/py/pov/p1"
 def client():
     repo = FakeItems()
     # The plan's owner (nobody is assigned yet, so the owner is who may edit it).
-    app.dependency_overrides[require_delphina] = lambda: Principal(email="o@x", is_admin=False)
+    app.dependency_overrides[require_delfina] = lambda: Principal(email="o@x", is_admin=False)
     app.dependency_overrides[get_item_repo] = lambda: repo
     yield TestClient(app), repo
     app.dependency_overrides.clear()

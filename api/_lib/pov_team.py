@@ -1,4 +1,4 @@
-"""Who at Delphina runs a PoV: its assigned Account Executive and Solution Engineer.
+"""Who at Delfina runs a PoV: its assigned Account Executive and Solution Engineer.
 
 No BigQuery or FastAPI imports. Assignments live in `pov_member` (one live row per role);
 `may_edit` in pov_rules decides what an assignment allows.

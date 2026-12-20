@@ -100,7 +100,7 @@ class PovPatch(Strict):
 
 
 class PovOwnerView(BaseModel):
-    """Everything about a PoV that Delphina staff may see."""
+    """Everything about a PoV that Delfina staff may see."""
 
     pov_id: str
     title: str
@@ -142,13 +142,13 @@ class PovListItem(BaseModel):
     # The assigned Account Executive and Solution Engineer, when set (table pov_member).
     ae_email: str | None = None
     se_email: str | None = None
-    # Delphina's estimated investment in this PoV, in USD cents (see pov_rules.investment).
+    # Delfina's estimated investment in this PoV, in USD cents (see pov_rules.investment).
     # None until the plan has kickoff and decision dates.
     invest_minor: int | None = None
 
 
 class Team(BaseModel):
-    """Who at Delphina runs a PoV. Either may be unassigned."""
+    """Who at Delfina runs a PoV. Either may be unassigned."""
 
     ae: str | None = None
     se: str | None = None
@@ -176,13 +176,13 @@ class TeamAssign(BaseModel):
 
 
 class StaffMember(BaseModel):
-    """Someone at Delphina who can sign in. Email only: who is an admin is not for everyone."""
+    """Someone at Delfina who can sign in. Email only: who is an admin is not for everyone."""
 
     email: str
 
 
 class Investment(BaseModel):
-    """Delphina's planned team time on a PoV, as money. An estimate from the plan's length."""
+    """Delfina's planned team time on a PoV, as money. An estimate from the plan's length."""
 
     days: int
     se_hours: int

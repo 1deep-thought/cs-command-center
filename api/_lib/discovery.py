@@ -1,7 +1,7 @@
 """Discovery sessions: a 30-minute Six Thinking Hats brainstorm with a customer or prospect.
 Pure: no BigQuery, no FastAPI. Mirrors src/types/discovery.ts; change both together.
 
-A session belongs to exactly one customer account or one PoV's prospect. Anyone at Delphina
+A session belongs to exactly one customer account or one PoV's prospect. Anyone at Delfina
 can see and change a session. The people from the customer's side who take part are listed on
 the session by email (the facilitator adds them); they sign in with that email to join the run.
 
@@ -263,7 +263,7 @@ def patch_session(
         return Result("conflict", view(current))
     sent = body.model_fields_set - {"base_version", "op_id"}
     board = read_board(current.get("board"))
-    # People with a Delphina sign-in are staff here, never participants: the facilitator is
+    # People with a Delfina sign-in are staff here, never participants: the facilitator is
     # one of them, a participant is none of them. No way to check = refuse.
     def staff(email: str) -> bool | None:
         """None = it could not be checked (no checker, or the lookup failed)."""
@@ -285,10 +285,10 @@ def patch_session(
         for person in body.participants or []:
             if person.email in known:
                 continue  # already on the session: checked when they were added
-            is_delphina = staff(person.email)
-            if is_delphina is None:
+            is_delfina = staff(person.email)
+            if is_delfina is None:
                 return Result("invalid", code="cannot_check_staff")
-            if is_delphina:
+            if is_delfina:
                 return Result("invalid", code="participant_is_staff")
         board["participants"] = [p.model_dump() for p in body.participants or []]
     if "minutes" in sent:

@@ -81,7 +81,7 @@ export function SignInCard({
         {message ??
           (expired
             ? "Sign in again to carry on where you left off."
-            : "Use your Delphina Google account to open CS Command Center.")}
+            : "Use your Delfina Google account to open Customer Lifecycle HQ.")}
       </p>
       {CLIENT_ID ? (
         <>
@@ -139,8 +139,8 @@ export function NoAccessCard() {
     <div className={CARD} role="alert">
       <p className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100">No access</p>
       <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-        This Google account isn&apos;t enabled for CS Command Center. If Delphina invited you to a Proof of
-        Value plan, sign in with the email address they invited. Otherwise ask a Delphina admin to add you.
+        This Google account isn&apos;t enabled for Customer Lifecycle HQ. If Delfina invited you to a Proof of
+        Value plan, sign in with the email address they invited. Otherwise ask a Delfina admin to add you.
       </p>
       <div className="mt-3">
         <SignOutButton />

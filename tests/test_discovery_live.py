@@ -30,7 +30,7 @@ def move(repo, sid, action, step=None, at=T0, version=None):
 def test_staff_and_listed_participants_have_a_seat_nobody_else():
     repo, sid = room()
     row = repo.live(sid)
-    assert seat(row, "Dana@Delphina.example", True).can_control is True
+    assert seat(row, "Dana@Delfina.example", True).can_control is True
     p = seat(row, " Priya@Acme.example ", False)
     assert (p.name, p.kind, p.can_control) == ("Priya Rao", "participant", False)
     assert seat(row, "stranger@acme.example", False) is None
@@ -97,7 +97,7 @@ def test_points_go_under_the_hat_everyone_is_on_and_carry_their_author():
     hers = live_view(repo.live(sid), seat(repo.live(sid), PRIYA, False))
     assert [(n.body, n.author_name, n.author_kind, n.mine) for n in hers.notes] == [
         ("Month-end takes 9 days", "Priya Rao", "participant", True),
-        ("Three source systems", "dana", "delphina", False),
+        ("Three source systems", "dana", "delfina", False),
         ("Typed as the hat changed", "Priya Rao", "participant", True),
     ]
     assert hers.me.can_control is False and hers.participant_names == ["Priya Rao"] and hers.facilitator_name == "dana"

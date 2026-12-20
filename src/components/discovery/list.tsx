@@ -40,7 +40,7 @@ export async function DiscoveryList() {
   } catch (error) {
     if (error instanceof AuthRequiredError) return <SignInCard expired={error.expired} />;
     if (!(error instanceof NotAuthorizedError)) throw error;
-    // Not Delphina staff: someone from a customer sees the sessions they take part in.
+    // Not Delfina staff: someone from a customer sees the sessions they take part in.
     let mine: MySession[];
     try {
       mine = await getMySessions();
@@ -115,7 +115,7 @@ function MySessions({ sessions }: { sessions: MySession[] }) {
         {sessions.length === 0 ? (
           <tr className={ROW}>
             <td colSpan={MINE.length} className={`${CELL} ${MUTED}`}>
-              No discovery session is open to you right now. Your Delphina contact will send you a link when one is.
+              No discovery session is open to you right now. Your Delfina contact will send you a link when one is.
             </td>
           </tr>
         ) : null}

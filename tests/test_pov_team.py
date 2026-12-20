@@ -39,7 +39,7 @@ def test_once_someone_is_assigned_the_owner_alone_is_not_enough():
 
 def test_a_plan_with_nobody_assigned_falls_back_to_its_owner():
     assert allowed("Owner@d.example") and not allowed("colleague@d.example")
-    # Prospect members never count as the Delphina team.
+    # Prospect members never count as the Delfina team.
     assert allowed("owner@d.example", [{"email": "p@acme.example", "role": "prospect"}])
     assert not allowed("p@acme.example", [{"email": "p@acme.example", "role": "prospect"}])
 
@@ -48,57 +48,57 @@ def test_a_plan_with_nobody_assigned_falls_back_to_its_owner():
 
 
 def staffed(email):
-    return email.endswith("@delphina.example")
+    return email.endswith("@delfina.example")
 
 
 @pytest.fixture
 def repo():
     r = FakeRepo()
-    r.pov = create_pov(r, PovCreate(title="Acme PoV", prospect_name="Acme"), "a@delphina.example")
+    r.pov = create_pov(r, PovCreate(title="Acme PoV", prospect_name="Acme"), "a@delfina.example")
     return r
 
 
-def put(repo, role, email, actor="a@delphina.example", **kw):
+def put(repo, role, email, actor="a@delfina.example", **kw):
     body = TeamAssign(**{role: email}, op_id=uuid4())
     return assign(repo, repo.pov.pov_id, body, actor, is_staff=staffed, **kw)
 
 
 def test_owner_assigns_the_team_and_then_they_hold_the_plan(repo):
-    r = put(repo, "se", "B@delphina.example")
-    assert r.kind == "applied" and r.team == {"ae": None, "se": "b@delphina.example"}
+    r = put(repo, "se", "B@delfina.example")
+    assert r.kind == "applied" and r.team == {"ae": None, "se": "b@delfina.example"}
     state = repo.team(repo.pov.pov_id)
-    assert can_edit(state, "b@delphina.example", False)
+    assert can_edit(state, "b@delfina.example", False)
     # The creator is no longer on the plan unless assigned too.
-    assert not can_edit(state, "a@delphina.example", False)
-    assert put(repo, "ae", "a@delphina.example").kind == "forbidden"
-    assert put(repo, "ae", "a@delphina.example", actor="b@delphina.example").team == {"ae": "a@delphina.example", "se": "b@delphina.example"}
-    assert repo.team_log[-1] == ("ae", None, "a@delphina.example", "b@delphina.example")
+    assert not can_edit(state, "a@delfina.example", False)
+    assert put(repo, "ae", "a@delfina.example").kind == "forbidden"
+    assert put(repo, "ae", "a@delfina.example", actor="b@delfina.example").team == {"ae": "a@delfina.example", "se": "b@delfina.example"}
+    assert repo.team_log[-1] == ("ae", None, "a@delfina.example", "b@delfina.example")
 
 
 def test_reassigning_replaces_and_clearing_removes(repo):
-    put(repo, "ae", "a@delphina.example")
-    assert put(repo, "ae", "c@delphina.example").team["ae"] == "c@delphina.example"
+    put(repo, "ae", "a@delfina.example")
+    assert put(repo, "ae", "c@delfina.example").team["ae"] == "c@delfina.example"
     assert len([m for m in repo.members[repo.pov.pov_id] if m["role"] == "ae"]) == 1
-    assert put(repo, "ae", None, actor="c@delphina.example").team == {"ae": None, "se": None}
+    assert put(repo, "ae", None, actor="c@delfina.example").team == {"ae": None, "se": None}
 
 
 def test_same_person_again_writes_nothing(repo):
-    put(repo, "ae", "a@delphina.example")
+    put(repo, "ae", "a@delfina.example")
     before = len(repo.team_log)
-    assert put(repo, "ae", "a@delphina.example").kind == "applied" and len(repo.team_log) == before
+    assert put(repo, "ae", "a@delfina.example").kind == "applied" and len(repo.team_log) == before
 
 
-def test_only_delphina_staff_can_be_assigned(repo):
+def test_only_delfina_staff_can_be_assigned(repo):
     r = put(repo, "ae", "someone@acme.example")
     assert (r.kind, r.code) == ("invalid", "not_staff") and repo.team_log == []
-    body = TeamAssign(ae="a@delphina.example", op_id=uuid4())
-    assert assign(repo, repo.pov.pov_id, body, "a@delphina.example").code == "not_staff"  # no way to check: refuse
+    body = TeamAssign(ae="a@delfina.example", op_id=uuid4())
+    assert assign(repo, repo.pov.pov_id, body, "a@delfina.example").code == "not_staff"  # no way to check: refuse
 
 
 def test_unassigned_staff_cannot_assign_but_an_admin_can(repo):
-    assert put(repo, "ae", "b@delphina.example", actor="b@delphina.example").kind == "forbidden"
-    assert put(repo, "ae", "b@delphina.example", actor="boss@delphina.example", is_admin=True).kind == "applied"
-    assert assign(repo, "nope", TeamAssign(ae=None, op_id=uuid4()), "a@delphina.example").kind == "not_found"
+    assert put(repo, "ae", "b@delfina.example", actor="b@delfina.example").kind == "forbidden"
+    assert put(repo, "ae", "b@delfina.example", actor="boss@delfina.example", is_admin=True).kind == "applied"
+    assert assign(repo, "nope", TeamAssign(ae=None, op_id=uuid4()), "a@delfina.example").kind == "not_found"
 
 
 def test_role_is_ae_or_se_only():
@@ -114,15 +114,15 @@ def test_role_is_ae_or_se_only():
 def test_both_roles_change_in_one_request_even_when_it_removes_the_caller(repo):
     # The owner hands the plan to an AE and an SE in one go. Sent as two requests, the first
     # would end the owner's right to send the second.
-    body = TeamAssign(ae="b@delphina.example", se="c@delphina.example", op_id=uuid4())
-    r = assign(repo, repo.pov.pov_id, body, "a@delphina.example", is_staff=staffed)
-    assert r.kind == "applied" and r.team == {"ae": "b@delphina.example", "se": "c@delphina.example"}
+    body = TeamAssign(ae="b@delfina.example", se="c@delfina.example", op_id=uuid4())
+    r = assign(repo, repo.pov.pov_id, body, "a@delfina.example", is_staff=staffed)
+    assert r.kind == "applied" and r.team == {"ae": "b@delfina.example", "se": "c@delfina.example"}
     assert [entry[0] for entry in repo.team_log] == ["ae", "se"]
-    assert not can_edit(repo.team(repo.pov.pov_id), "a@delphina.example", False)
+    assert not can_edit(repo.team(repo.pov.pov_id), "a@delfina.example", False)
     # One bad name refuses the whole request: nothing half-applied.
-    bad = TeamAssign(ae="a@delphina.example", se="x@acme.example", op_id=uuid4())
-    assert assign(repo, repo.pov.pov_id, bad, "b@delphina.example", is_staff=staffed).code == "not_staff"
-    assert repo.team(repo.pov.pov_id)["members"] == [{"email": "b@delphina.example", "role": "ae"}, {"email": "c@delphina.example", "role": "se"}]
+    bad = TeamAssign(ae="a@delfina.example", se="x@acme.example", op_id=uuid4())
+    assert assign(repo, repo.pov.pov_id, bad, "b@delfina.example", is_staff=staffed).code == "not_staff"
+    assert repo.team(repo.pov.pov_id)["members"] == [{"email": "b@delfina.example", "role": "ae"}, {"email": "c@delfina.example", "role": "se"}]
 
 
 # ------------------------------------------------------------------ the plan knows who may act

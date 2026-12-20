@@ -2,7 +2,7 @@
 -- pov_member is read by the PoV list, every plan page and every write; without it they fail.
 
 -- Who is on each PoV: the assigned Account Executive ('ae') and Solution Engineer ('se') from
--- Delphina, and invited prospect users ('prospect'). A row with removed_at set grants nothing.
+-- Delfina, and invited prospect users ('prospect'). A row with removed_at set grants nothing.
 CREATE TABLE IF NOT EXISTS `rosy-pivot-169701.cs_pov.pov_member` (
   pov_id STRING NOT NULL,
   email STRING NOT NULL,          -- lowercased sign-in email

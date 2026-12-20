@@ -1,4 +1,4 @@
-"""Delphina's estimated investment in a PoV: weeks x weekly hours per role x a standard hourly value."""
+"""Delfina's estimated investment in a PoV: weeks x weekly hours per role x a standard hourly value."""
 
 from datetime import date
 

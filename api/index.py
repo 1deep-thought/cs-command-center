@@ -2,7 +2,7 @@
 
 Local dev:  uv run uvicorn api.index:app --reload --port 8000
 
-Auth is default-deny: every route sits on `guarded` (Delphina staff only) unless it
+Auth is default-deny: every route sits on `guarded` (Delfina staff only) unless it
 is listed in PUBLIC_PATHS. tests/test_default_deny.py fails if a route is neither.
 The guest router (/api/py/guest) is the one place invited prospects are let in.
 """
@@ -17,7 +17,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
-from api._lib.auth import require_delphina
+from api._lib.auth import require_delfina
 from api._lib.bigquery import data_source
 from api._lib.mock import mock_accounts
 from api._lib.models import DataSourceName, RenewalsResponse, RenewalWindow
@@ -37,16 +37,16 @@ log = logging.getLogger(__name__)
 _ON_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 app = FastAPI(
-    title="CS Command Center API",
+    title="Customer Lifecycle HQ API",
     docs_url=None if _ON_VERCEL else "/api/py/docs",
     openapi_url=None if _ON_VERCEL else "/api/py/openapi.json",
 )
 
-# Anything not listed here must require a signed-in Delphina user.
+# Anything not listed here must require a signed-in Delfina user.
 PUBLIC_PATHS: frozenset[str] = frozenset({"/api/py/health"})
 
 public = APIRouter()
-guarded = APIRouter(dependencies=[Depends(require_delphina)])
+guarded = APIRouter(dependencies=[Depends(require_delfina)])
 
 
 def default_as_of() -> date:
@@ -88,7 +88,7 @@ def renewals(
 
 app.include_router(public)
 app.include_router(guarded)
-app.include_router(pov_router)  # carries its own require_delphina dependency
+app.include_router(pov_router)  # carries its own require_delfina dependency
 app.include_router(pov_item_router)  # same
 app.include_router(pov_lock_router)  # same
 app.include_router(accounts_router)  # same

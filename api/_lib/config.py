@@ -39,7 +39,7 @@ MIN_AVAILABLE_WEIGHT: Final = 60
 EXEC_CALL_ARR_THRESHOLD_USD: Final = 100_000
 
 
-# ---- Proof of Value: what a PoV costs Delphina in team time -----------------------------------
+# ---- Proof of Value: what a PoV costs Delfina in team time -----------------------------------
 # An estimate from the plan's length, not logged time: weeks from kickoff to decision x standard
 # weekly hours per role x one standard hourly value. The hourly figure is a standard value of
 # team time (safe to show a prospect), not anyone's salary. Changing a number here re-prices

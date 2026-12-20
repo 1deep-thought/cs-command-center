@@ -1,4 +1,4 @@
-"""Readiness (the six lock checks) and status moves for Delphina staff."""
+"""Readiness (the six lock checks) and status moves for Delfina staff."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Path
 from fastapi.responses import JSONResponse
 
-from api._lib.auth import require_delphina
+from api._lib.auth import require_delfina
 from api._lib.auth_core import Principal
 from api._lib.pov_access import editor_of
 from api._lib.pov_bigquery import CREDENTIALS_ENV
@@ -32,9 +32,9 @@ from api._lib.pov_models import (
     TransitionIn,
 )
 
-router = APIRouter(prefix="/api/py/pov", tags=["pov-lock"], dependencies=[Depends(require_delphina)])
+router = APIRouter(prefix="/api/py/pov", tags=["pov-lock"], dependencies=[Depends(require_delfina)])
 
-Staff = Annotated[Principal, Depends(require_delphina)]
+Staff = Annotated[Principal, Depends(require_delfina)]
 PovId = Annotated[str, Path(min_length=1, max_length=64)]
 
 CONFLICT_TEXT = {
@@ -91,7 +91,7 @@ def _readout_plan(repo: LockRepo, pov_id: str, staff: Principal) -> dict[str, ob
 @router.get("/{pov_id}/readout-summary", response_model=ReadoutSummary)
 def read_readout_summary(pov_id: PovId, staff: Staff, repo: Repo):
     """The short summary at the top of the readout, as the plain template: free, for anyone at
-    Delphina who can read the plan. Only once the plan is locked."""
+    Delfina who can read the plan. Only once the plan is locked."""
     return summarize(_readout_plan(repo, pov_id, staff), None)
 
 

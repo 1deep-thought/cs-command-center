@@ -19,8 +19,8 @@ import { HAT_DOT, STATUS_LABEL } from "./labels";
 type Changes = Omit<SessionPatch, "base_version" | "op_id">;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const REFUSED: Record<string, string> = {
-  participant_is_staff: "That email belongs to someone at Delphina. Delphina people don't need to be added: they can already open every session.",
-  facilitator_not_staff: "The facilitator has to be someone at Delphina who can sign in.",
+  participant_is_staff: "That email belongs to someone at Delfina. Delfina people don't need to be added: they can already open every session.",
+  facilitator_not_staff: "The facilitator has to be someone at Delfina who can sign in.",
   cannot_check_staff: "That email couldn't be checked just now. Try again in a moment.",
 };
 
@@ -380,7 +380,7 @@ export function SessionPrepare({ session: initial, invited }: { session: Session
           </form>
           <p className={`text-xs ${MUTED}`}>
             Participants sign in with Google using this email, then open the session room. Send them its link:
-            the address of the page behind &quot;Open the session room&quot;. Delphina people don&apos;t need adding.
+            the address of the page behind &quot;Open the session room&quot;. Delfina people don&apos;t need adding.
           </p>
         </section>
 

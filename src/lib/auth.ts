@@ -16,7 +16,7 @@ export class AuthRequiredError extends Error {
   }
 }
 
-/** Signed in with Google, but the account is not enabled as Delphina staff. */
+/** Signed in with Google, but the account is not enabled as Delfina staff. */
 export class NotAuthorizedError extends Error {
   constructor() {
     super("Not authorized");

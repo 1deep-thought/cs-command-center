@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from api._lib.auth import require_delphina
+from api._lib.auth import require_delfina
 from api._lib.auth_core import Principal
 from api.index import app
 from api.pov_item_routes import get_item_repo
@@ -47,7 +47,7 @@ def _clear():
 
 
 def as_user(email, is_admin=False):
-    app.dependency_overrides[require_delphina] = lambda: Principal(email=email, is_admin=is_admin)
+    app.dependency_overrides[require_delfina] = lambda: Principal(email=email, is_admin=is_admin)
     return TestClient(app)
 
 
@@ -79,17 +79,17 @@ def test_assigned_se_moves_the_plan_and_others_cannot():
 def test_team_route_assigns_and_lists_staff():
     repo = FakeRepo()
     app.dependency_overrides[get_repo] = lambda: repo
-    app.dependency_overrides[get_staff_check] = lambda: (lambda email: email.endswith("@delphina.example"))
-    owner = as_user("a@delphina.example")
+    app.dependency_overrides[get_staff_check] = lambda: (lambda email: email.endswith("@delfina.example"))
+    owner = as_user("a@delfina.example")
     pov = owner.post("/api/py/pov", json={"title": "Acme PoV", "prospect_name": "Acme"}).json()
     url = f"/api/py/pov/{pov['pov_id']}/team"
-    r = owner.post(url, json={"se": "B@delphina.example", "op_id": str(uuid4())})
-    assert r.status_code == 200 and r.json() == {"ae": None, "se": "b@delphina.example"}
-    assert owner.post(url, json={"ae": "a@delphina.example", "op_id": str(uuid4())}).status_code == 403
-    se = as_user("b@delphina.example")
+    r = owner.post(url, json={"se": "B@delfina.example", "op_id": str(uuid4())})
+    assert r.status_code == 200 and r.json() == {"ae": None, "se": "b@delfina.example"}
+    assert owner.post(url, json={"ae": "a@delfina.example", "op_id": str(uuid4())}).status_code == 403
+    se = as_user("b@delfina.example")
     assert se.post(url, json={"ae": "x@acme.example", "op_id": str(uuid4())}).json()["detail"] == "not_staff"
     assert se.post(url, json={"op_id": str(uuid4())}).status_code == 422  # nothing to change
-    both = se.post(url, json={"ae": "a@delphina.example", "se": None, "op_id": str(uuid4())})
-    assert both.status_code == 200 and both.json() == {"ae": "a@delphina.example", "se": None}
+    both = se.post(url, json={"ae": "a@delfina.example", "se": None, "op_id": str(uuid4())})
+    assert both.status_code == 200 and both.json() == {"ae": "a@delfina.example", "se": None}
     assert se.post("/api/py/pov/nope/team", json={"ae": None, "op_id": str(uuid4())}).status_code == 404
-    assert se.get("/api/py/pov/staff").json() == [{"email": "a@delphina.example"}, {"email": "b@delphina.example"}]
+    assert se.get("/api/py/pov/staff").json() == [{"email": "a@delfina.example"}, {"email": "b@delfina.example"}]

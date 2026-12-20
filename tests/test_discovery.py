@@ -21,11 +21,11 @@ from api._lib.discovery import (
 from api._lib.discovery_sql import build_update
 
 NOW = datetime(2026, 12, 1, tzinfo=timezone.utc)
-STAFF = "dana@delphina.example"
+STAFF = "dana@delfina.example"
 
 
 def is_staff(email):
-    return email.endswith("@delphina.example")
+    return email.endswith("@delfina.example")
 
 
 class FakeDiscovery:
@@ -164,7 +164,7 @@ def test_participants_are_customer_people_listed_once_ten_at_most():
     out = patch(repo, r.session, participants=people)
     assert [p.email for p in out.session.participants] == ["priya@acme.example", "sam@acme.example"]
     assert list_item(repo.get_session(out.session.session_id)).participant_count == 2
-    staff = patch(repo, out.session, participants=[*people, {"email": "eve@delphina.example", "name": "Eve"}])
+    staff = patch(repo, out.session, participants=[*people, {"email": "eve@delfina.example", "name": "Eve"}])
     assert (staff.kind, staff.code) == ("invalid", "participant_is_staff")
     for bad in ([people[0], people[0]], [{"email": "nope", "name": "N"}], [{"email": "a@b.example"}],
                 [{"email": f"p{i}@acme.example", "name": "P"} for i in range(11)]):
@@ -184,7 +184,7 @@ def test_minutes_name_every_step_and_the_facilitator_is_staff():
     for bad in ({"green": 7}, {**DEFAULT_MINUTES, "purple": 2}, {**DEFAULT_MINUTES, "green": 0}, {**DEFAULT_MINUTES, "green": 21}):
         with pytest.raises(ValidationError):
             SessionPatch(base_version=1, op_id=uuid4(), minutes=bad)
-    assert patch(repo, out.session, facilitator_email="Eve@delphina.example").session.facilitator_email == "eve@delphina.example"
+    assert patch(repo, out.session, facilitator_email="Eve@delfina.example").session.facilitator_email == "eve@delfina.example"
     latest = repo.get_session(out.session.session_id)
     body = SessionPatch(base_version=latest["version"], op_id=uuid4(), facilitator_email="priya@acme.example")
     assert patch_session(repo, latest["session_id"], body, STAFF, is_staff=is_staff).code == "facilitator_not_staff"

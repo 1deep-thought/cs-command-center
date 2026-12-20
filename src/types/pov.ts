@@ -78,12 +78,12 @@ export interface PovListItem {
   /** The assigned Account Executive and Solution Engineer, when set. */
   ae_email: string | null;
   se_email: string | null;
-  /** Delphina's estimated investment in this PoV, in USD cents. Null until the plan has
+  /** Delfina's estimated investment in this PoV, in USD cents. Null until the plan has
    * kickoff and decision dates. */
   invest_minor: number | null;
 }
 
-/** Who at Delphina runs a PoV. They (and admins) are the only people who can change it. */
+/** Who at Delfina runs a PoV. They (and admins) are the only people who can change it. */
 export interface Team {
   ae: string | null;
   se: string | null;
@@ -97,12 +97,12 @@ export interface TeamAssign {
   se?: string | null;
   op_id: string;
 }
-/** GET /staff: Delphina people who can sign in. */
+/** GET /staff: Delfina people who can sign in. */
 export interface StaffMember {
   email: string;
 }
 
-/** Delphina's planned team time on a PoV, as money: weeks from kickoff to decision x standard
+/** Delfina's planned team time on a PoV, as money: weeks from kickoff to decision x standard
  * weekly hours per role x one standard hourly value. An estimate, worked out on the server. */
 /** The short summary at the top of the readout. GET /{id}/readout-summary: the plain template.
  * POST: written up by the language model (plan editors only, 403 "not_assigned"); comes back as

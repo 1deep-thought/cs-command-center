@@ -23,7 +23,7 @@ from api._lib.pov_items import CriterionCreate, MilestoneCreate, PainPointCreate
 from api._lib.pov_lock_service import get_plan
 from tests.test_pov_items import FakeItems
 
-PROSPECT, STAFF = "priya@acme.example", "dana@delphina.example"
+PROSPECT, STAFF = "priya@acme.example", "dana@delfina.example"
 PART_OF = {"pain_point": "pain_points", "stakeholder": "stakeholders", "criterion": "criteria", "milestone": "milestones"}
 
 
@@ -126,15 +126,15 @@ def test_someone_not_invited_is_turned_away():
     with pytest.raises(AuthError) as err:
         user("stranger@example.com")
     assert (err.value.status, err.value.code) == (403, "not_invited")
-    with pytest.raises(AuthError) as err:  # a vendor_user row that is not Delphina is no help
-        user("x@example.com", staff=VendorUserRow(email="x@example.com", is_delphina=False, is_admin=True))
+    with pytest.raises(AuthError) as err:  # a vendor_user row that is not Delfina is no help
+        user("x@example.com", staff=VendorUserRow(email="x@example.com", is_delfina=False, is_admin=True))
     assert err.value.code == "not_invited"
 
 
 def test_staff_stay_staff_and_are_never_looked_up_as_prospects():
     lookups = []
-    p = user("dana@delphina.example", staff=VendorUserRow(email="dana@delphina.example", is_delphina=True, is_admin=True), invited=True, lookups=lookups)
-    assert (p.kind, p.is_admin) == ("delphina", True) and lookups == []
+    p = user("dana@delfina.example", staff=VendorUserRow(email="dana@delfina.example", is_delfina=True, is_admin=True), invited=True, lookups=lookups)
+    assert (p.kind, p.is_admin) == ("delfina", True) and lookups == []
 
 
 def test_a_failed_invitation_lookup_lets_nobody_in():
@@ -149,7 +149,7 @@ def test_a_failed_invitation_lookup_lets_nobody_in():
 def test_the_staff_only_check_still_refuses_an_invited_prospect():
     with pytest.raises(AuthError) as err:
         authenticate("Bearer t", ENV, verify_token=claims(PROSPECT), lookup_vendor_user=lambda e: None)
-    assert (err.value.status, err.value.code) == (403, "not_delphina")
+    assert (err.value.status, err.value.code) == (403, "not_delfina")
 
 
 # ------------------------------------------------------------------ what they are shown
@@ -177,7 +177,7 @@ def test_the_prospects_copy_of_a_plan_has_none_of_the_private_fields():
     assert PRIVATE_KEYS.isdisjoint(set(keys_in(shown)))
     text = str(shown)
     assert "sam@acme.example" not in text and PROSPECT not in text  # no stakeholder emails at all
-    assert shown["team"] == {"ae": STAFF, "se": None}  # their Delphina contact is the one address shown
+    assert shown["team"] == {"ae": STAFF, "se": None}  # their Delfina contact is the one address shown
     assert shown["investment"] == {"total_minor": (40 + 12) * 15000, "currency": "USD"}  # the total, not the hours
 
 
@@ -213,7 +213,7 @@ def test_a_field_added_to_the_staff_view_does_not_reach_prospects_by_itself():
         (GuestCriterionPatch, {"base_version": 1, "op_id": str(uuid4()), "statement": "x"}, {"evidence_source": "telemetry"}),
     ],
 )
-def test_fields_that_are_delphinas_are_refused_not_ignored(model, base, forbidden):
+def test_fields_that_are_delfinas_are_refused_not_ignored(model, base, forbidden):
     assert model(**base)
     with pytest.raises(ValidationError):
         model(**base, **forbidden)
@@ -237,7 +237,7 @@ def test_invite_needs_an_active_stakeholder_with_an_email_who_is_not_staff():
     written = []
     go = lambda stakeholder, **kw: invite(  # noqa: E731
         stakeholder=stakeholder, already_invited=kw.get("already", False),
-        is_staff=kw.get("is_staff", lambda e: e.endswith("@delphina.example")), write=written.append,
+        is_staff=kw.get("is_staff", lambda e: e.endswith("@delfina.example")), write=written.append,
     )
     person = {"stakeholder_id": "s1", "email": " Priya@Acme.example ", "is_active": True}
     assert go(person).kind == "applied" and written == ["priya@acme.example"]
@@ -245,7 +245,7 @@ def test_invite_needs_an_active_stakeholder_with_an_email_who_is_not_staff():
     assert go(None).kind == "not_found"
     assert go({**person, "email": None}).code == "stakeholder_has_no_email"
     assert go({**person, "is_active": False}).code == "stakeholder_left"
-    assert go({**person, "email": "dana@delphina.example"}).code == "is_delphina_staff"
+    assert go({**person, "email": "dana@delfina.example"}).code == "is_delfina_staff"
     assert go(person, is_staff=None).code == "cannot_check_staff"
     assert len(written) == 1
 
@@ -253,4 +253,4 @@ def test_invite_needs_an_active_stakeholder_with_an_email_who_is_not_staff():
 def test_prospect_writes_are_logged_as_the_prospects():
     repo, _ = seeded()
     create_item(repo, PAIN_POINT, "p1", GuestPainPointCreate(title="From the customer").as_staff("Priya Rao"), PROSPECT, actor_kind="prospect")
-    assert repo.kinds[-1] == "prospect" and repo.kinds[0] == "delphina"
+    assert repo.kinds[-1] == "prospect" and repo.kinds[0] == "delfina"

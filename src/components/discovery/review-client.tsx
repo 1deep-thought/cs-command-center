@@ -13,7 +13,7 @@ import { LevelToggle, Matrix, quadrantOf } from "./outcome";
 
 // The outcome of a discovery session, on one page made to be printed or shared: the 2x2, the
 // use cases taken forward, and every point by hat. Everyone in the session can read it;
-// Delphina staff also place the use cases and record what is taken forward.
+// Delfina staff also place the use cases and record what is taken forward.
 
 const H2 = "text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-50";
 const TH = "border-b border-zinc-300 px-2 py-1.5 text-left text-[11px] font-medium text-zinc-500 dark:border-zinc-700 dark:text-zinc-400";
@@ -148,7 +148,7 @@ export function ReviewClient({ initial }: { initial: LiveView }) {
         </p>
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">{live.title}</h1>
         <p className="text-sm text-zinc-600 dark:text-zinc-300">
-          {live.company_name} with Delphina{live.held_at ? ` · ${formatDate(live.held_at)}` : ""}
+          {live.company_name} with Delfina{live.held_at ? ` · ${formatDate(live.held_at)}` : ""}
         </p>
         {live.framing_question ? <p className="mt-1 text-[15px] leading-6 text-zinc-800 dark:text-zinc-200">{live.framing_question}</p> : null}
       </header>
@@ -220,7 +220,7 @@ export function ReviewClient({ initial }: { initial: LiveView }) {
             <section className="flex flex-col gap-2 print:hidden">
               <h2 className={H2}>Place the use cases</h2>
               <p className={`text-xs ${MUTED}`}>
-                Set value from what the group said under the Yellow hat and effort from the Black hat. Anyone at Delphina can change these; participants see the result.
+                Set value from what the group said under the Yellow hat and effort from the Black hat. Anyone at Delfina can change these; participants see the result.
               </p>
               <ul className="flex flex-col gap-1">
                 {ideas.map((idea) => {
@@ -268,7 +268,7 @@ export function ReviewClient({ initial }: { initial: LiveView }) {
                         <span className="min-w-0 break-words text-zinc-900 dark:text-zinc-100">{n.body}</span>
                         <span className={`shrink-0 text-xs ${MUTED}`}>
                           {n.author_name}
-                          {n.author_kind === "delphina" ? " · Delphina" : ""}
+                          {n.author_kind === "delfina" ? " · Delfina" : ""}
                         </span>
                       </li>
                     ))}
@@ -279,7 +279,7 @@ export function ReviewClient({ initial }: { initial: LiveView }) {
           </section>
 
           <p className={`text-xs ${MUTED}`}>
-            In the room: {live.facilitator_name} (facilitator, Delphina){live.participant_names.length > 0 ? `, ${live.participant_names.join(", ")}` : ""}.
+            In the room: {live.facilitator_name} (facilitator, Delfina){live.participant_names.length > 0 ? `, ${live.participant_names.join(", ")}` : ""}.
           </p>
         </>
       )}

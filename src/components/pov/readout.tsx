@@ -121,7 +121,7 @@ export async function PovReadout({ params }: { params: Promise<{ id: string }> }
         </p>
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">{pov.title}</h1>
         <p className="text-sm text-zinc-600 dark:text-zinc-300">
-          {pov.prospect_name} with Delphina · {formatDate(kickoff)} to {formatDate(decisionBy)}
+          {pov.prospect_name} with Delfina · {formatDate(kickoff)} to {formatDate(decisionBy)}
         </p>
       </header>
 
@@ -213,7 +213,7 @@ export async function PovReadout({ params }: { params: Promise<{ id: string }> }
                 <td className={`${TD} text-right tabular-nums`}>{formatRange(p.value_low_minor, p.value_high_minor, pov.currency)}</td>
                 <td className={`${TD} text-xs`}>
                   {p.value_basis ?? DASH}
-                  {p.value_low_minor !== null ? ` (${p.value_source === "verified" ? "verified by Delphina" : "customer estimate"})` : ""}
+                  {p.value_low_minor !== null ? ` (${p.value_source === "verified" ? "verified by Delfina" : "customer estimate"})` : ""}
                 </td>
               </tr>
             ))}
@@ -223,7 +223,7 @@ export async function PovReadout({ params }: { params: Promise<{ id: string }> }
           <p className="text-[13px] tabular-nums">
             Together: {formatRange(totalLow, totalHigh, pov.currency)} a year
             {valued.length < pain_points.length ? ` (${pain_points.length - valued.length} not valued)` : ""}.
-            {investment ? ` Delphina invested about ${formatInvestment(investment.total_minor)} of its team's time in this Proof of Value, at no charge.` : ""}
+            {investment ? ` Delfina invested about ${formatInvestment(investment.total_minor)} of its team's time in this Proof of Value, at no charge.` : ""}
           </p>
         ) : null}
       </Part>

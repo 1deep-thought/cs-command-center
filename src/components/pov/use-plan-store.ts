@@ -66,13 +66,13 @@ const RULE_TEXT: Record<string, string> = {
   verification_needs_value_and_basis: "To verify a value, give it a range and say what it is based on.",
   results_need_locked_plan: "Results are entered once the plan is locked.",
   results_separately: "Results are saved on their own, not together with changes to the plan.",
-  not_staff: "That person doesn't have access to CS Command Center yet, so they can't be assigned.",
-  value_is_verified: "Delphina has verified this value. Ask your Delphina contact to change it.",
+  not_staff: "That person doesn't have access to Customer Lifecycle HQ yet, so they can't be assigned.",
+  value_is_verified: "Delfina has verified this value. Ask your Delfina contact to change it.",
   stakeholder_has_no_email: "Give this person an email address first; that is what they sign in with.",
   stakeholder_left: "This person is marked as having left the deal.",
-  is_delphina_staff: "That email belongs to someone at Delphina. Delphina people are assigned as Account Executive or Solution Engineer instead.",
+  is_delfina_staff: "That email belongs to someone at Delfina. Delfina people are assigned as Account Executive or Solution Engineer instead.",
   cannot_check_staff: "The email couldn't be checked just now. Try again in a moment.",
-  owner_not_staff: "That person doesn't have access to CS Command Center yet, so they can't own a plan.",
+  owner_not_staff: "That person doesn't have access to Customer Lifecycle HQ yet, so they can't own a plan.",
 };
 const CONFLICT_TEXT: Record<string, string> = {
   version_conflict: "someone else changed it first. Their version is shown now.",

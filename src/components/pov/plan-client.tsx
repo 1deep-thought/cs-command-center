@@ -36,7 +36,7 @@ export function PlanClient({
   const { pov, pain_points, stakeholders, criteria, milestones, links, readiness } = plan;
   const team = plan.team ?? { ae: null, se: null };
   // Changing a plan is for its Account Executive, its Solution Engineer and admins. Everyone
-  // else at Delphina reads it. (The server enforces this; here it only decides what to offer.)
+  // else at Delfina reads it. (The server enforces this; here it only decides what to offer.)
   const canEdit = readiness.is_owner;
   const edit = canEdit && (pov.status === "draft" || pov.status === "collaborating") ? editor : null;
   // After lock the plan itself is fixed; what is still entered is each criterion's result and

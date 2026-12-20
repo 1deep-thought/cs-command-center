@@ -74,7 +74,7 @@ IF @@row_count = 1 THEN
   {child}
   IF @@row_count >= 1 THEN
     INSERT INTO `{log_table}` ({LOG_COLUMNS})
-      SELECT p.pov_id, p.seq, @op_id, @actor, 'delphina', 'criterion_link', @criterion_id, @field, {old_value}, {new_value}, 'all', CURRENT_TIMESTAMP()
+      SELECT p.pov_id, p.seq, @op_id, @actor, 'delfina', 'criterion_link', @criterion_id, @field, {old_value}, {new_value}, 'all', CURRENT_TIMESTAMP()
       FROM `{pov_table}` p WHERE p.pov_id = @pov_id;
     SET result = 1;
   ELSE

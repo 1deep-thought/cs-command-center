@@ -111,7 +111,7 @@ export function suggestedDecision(score: number, go: number, noGo: number): "go"
   return score >= go ? "go" : score < noGo ? "no_go" : "extend";
 }
 
-/** Delphina's investment in whole US dollars: "$7,800". Not rounded further, so the rows of a
+/** Delfina's investment in whole US dollars: "$7,800". Not rounded further, so the rows of a
  * list always add up to its total (the figures are whole hours x a round hourly value anyway).
  * Shown with "about" wherever a prospect may see it: it is an estimate. */
 export function formatInvestment(minor: number | null | undefined): string {

@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api._lib import accounts_bq
-from api._lib.auth import require_delphina
+from api._lib.auth import require_delfina
 from api._lib.auth_core import Principal
 from api.accounts_routes import get_source
 from api.index import app
@@ -26,7 +26,7 @@ class FakeSource:
 
 
 def client_for(source):
-    app.dependency_overrides[require_delphina] = lambda: Principal(email="a@x", is_admin=False)
+    app.dependency_overrides[require_delfina] = lambda: Principal(email="a@x", is_admin=False)
     if source is not None:
         app.dependency_overrides[get_source] = lambda: source
     return TestClient(app)

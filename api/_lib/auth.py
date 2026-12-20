@@ -1,6 +1,6 @@
-"""FastAPI wiring for Delphina-staff auth. Decisions live in auth_core.py.
+"""FastAPI wiring for Delfina-staff auth. Decisions live in auth_core.py.
 
-Use `require_delphina` as a dependency on every router. A test fails if any route
+Use `require_delfina` as a dependency on every router. A test fails if any route
 is neither guarded nor on the explicit public allowlist (default-deny).
 """
 
@@ -66,7 +66,7 @@ def _lookup_vendor_user(email: str) -> VendorUserRow | None:
     from .pov_bigquery import get_pov_client, pov_table
 
     job = get_pov_client().query(
-        f"SELECT email, is_delphina, is_admin FROM `{pov_table('vendor_user')}` "
+        f"SELECT email, is_delfina, is_admin FROM `{pov_table('vendor_user')}` "
         "WHERE LOWER(email) = @email LIMIT 1",
         job_config=bigquery.QueryJobConfig(
             query_parameters=[bigquery.ScalarQueryParameter("email", "STRING", email)]
@@ -76,11 +76,11 @@ def _lookup_vendor_user(email: str) -> VendorUserRow | None:
     if not rows:
         return None
     r = rows[0]
-    return VendorUserRow(email=r["email"], is_delphina=r["is_delphina"], is_admin=r["is_admin"])
+    return VendorUserRow(email=r["email"], is_delfina=r["is_delfina"], is_admin=r["is_admin"])
 
 
-def require_delphina(request: Request) -> Principal:
-    """Dependency: signed-in Delphina staff only."""
+def require_delfina(request: Request) -> Principal:
+    """Dependency: signed-in Delfina staff only."""
     try:
         return authenticate(
             request.headers.get("authorization"),
@@ -124,8 +124,8 @@ def _raise(exc: AuthError):
 
 
 def require_user(request: Request) -> Principal:
-    """Dependency for the guest routes ONLY: signed-in Delphina staff, or a prospect invited to
-    a PoV. Every other router stays on `require_delphina`, which turns prospects away."""
+    """Dependency for the guest routes ONLY: signed-in Delfina staff, or a prospect invited to
+    a PoV. Every other router stays on `require_delfina`, which turns prospects away."""
     try:
         return authenticate_user(
             request.headers.get("authorization"),

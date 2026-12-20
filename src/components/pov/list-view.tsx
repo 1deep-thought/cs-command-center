@@ -73,7 +73,7 @@ export function PovListView({ povs, viewer }: { povs: PovListItem[]; viewer: str
     .filter((p) => who === "everyone" || isMine(p, viewer))
     .sort((a, b) => order(tab, a, b));
   const [emptyTitle, emptyHint] = emptyText(tab, who);
-  // One line above the table: what Delphina has riding on the plans shown.
+  // One line above the table: what Delfina has riding on the plans shown.
   const estimated = rows.filter((p) => p.invest_minor != null);
   const invested = estimated.reduce((t, p) => t + (p.invest_minor ?? 0), 0);
   const missing = rows.length - estimated.length;
@@ -92,7 +92,7 @@ export function PovListView({ povs, viewer }: { povs: PovListItem[]; viewer: str
         {rows.length > 0 ? (
           <p className={`mb-1.5 ml-auto hidden min-w-0 truncate text-xs tabular-nums sm:block ${MUTED}`}>
             {plural(rows.length, noun)}
-            {estimated.length > 0 ? ` · Delphina ${tab === "decided" ? "invested" : "investing"} about ${formatInvestment(invested)}` : ""}
+            {estimated.length > 0 ? ` · Delfina ${tab === "decided" ? "invested" : "investing"} about ${formatInvestment(invested)}` : ""}
             {missing > 0 ? ` · ${missing} not estimated yet` : ""}
           </p>
         ) : null}

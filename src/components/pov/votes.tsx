@@ -6,7 +6,7 @@ import { VOTE_OPTIONS, type VoteKind, type Votes } from "@/types/pov-votes";
 import { DASH, plural } from "./format";
 import { BUTTON, MUTED, POV_TABLE, SEG, SEG_ACTIVE, SEG_WRAP, TH, WARN } from "./layout";
 
-// Members' votes on the success criteria. Shown to Delphina and to the prospect's own people
+// Members' votes on the success criteria. Shown to Delfina and to the prospect's own people
 // alike: who said what is the point. Only an invited prospect member casts one.
 
 /** How a signed-in prospect member votes: who they are on the plan, and the way to save a vote. */

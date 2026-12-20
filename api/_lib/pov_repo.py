@@ -82,7 +82,7 @@ def build_team_script(
             f"SELECT @pov_id, @new_{role}, '{role}', CAST(NULL AS STRING), @actor, CURRENT_TIMESTAMP() "
             f"FROM UNNEST([1]) WHERE proceed AND @new_{role} IS NOT NULL;",
             f"INSERT INTO `{log}` ({LOG_COLUMNS}) "
-            f"SELECT pov_id, seq, @op_id, @actor, 'delphina', 'pov', pov_id, 'team_{role}', @old_{role}, @new_{role}, "
+            f"SELECT pov_id, seq, @op_id, @actor, 'delfina', 'pov', pov_id, 'team_{role}', @old_{role}, @new_{role}, "
             f"'all', CURRENT_TIMESTAMP() FROM `{pov}` WHERE pov_id = @pov_id AND deleted_at IS NULL AND proceed;",
         ]
     statements.append("COMMIT TRANSACTION;")
@@ -107,8 +107,8 @@ INSERT INTO `{member}` (pov_id, email, role, stakeholder_id, added_by, added_at)
   SELECT @pov_id, @email, 'prospect', @stakeholder_id, @actor, CURRENT_TIMESTAMP()
   FROM UNNEST([1]) WHERE proceed AND @email IS NOT NULL;
 INSERT INTO `{log}` ({LOG_COLUMNS})
-  SELECT pov_id, seq, @op_id, @actor, 'delphina', 'stakeholder', @stakeholder_id, 'access',
-    CAST(NULL AS STRING), IF(@email IS NULL, 'removed', 'invited'), 'delphina', CURRENT_TIMESTAMP()
+  SELECT pov_id, seq, @op_id, @actor, 'delfina', 'stakeholder', @stakeholder_id, 'access',
+    CAST(NULL AS STRING), IF(@email IS NULL, 'removed', 'invited'), 'delfina', CURRENT_TIMESTAMP()
   FROM `{pov}` WHERE pov_id = @pov_id AND deleted_at IS NULL AND proceed;
 COMMIT TRANSACTION;
 """
@@ -123,7 +123,7 @@ COMMIT TRANSACTION;
 
 
 def list_item(row: dict[str, Any]) -> PovListItem:
-    """A list row plus Delphina's estimated investment, worked out from the dates read with it."""
+    """A list row plus Delfina's estimated investment, worked out from the dates read with it."""
     estimate = investment(row.pop("kickoff_date", None), row.get("decision_date"), row.pop("start_date", None), row.get("end_date"))
     return PovListItem(**row, invest_minor=estimate["total_minor"] if estimate else None)  # type: ignore[arg-type]
 
@@ -156,7 +156,7 @@ WHERE pov_id = @pov_id AND version = @base_version AND deleted_at IS NULL;
 SET n = @@row_count;
 IF n = 1 THEN
   INSERT INTO `{log}` ({LOG_COLUMNS})
-  SELECT pov_id, seq, @op_id, @actor, 'delphina', 'pov', pov_id, @fields, @old_json, @new_json, 'all', CURRENT_TIMESTAMP()
+  SELECT pov_id, seq, @op_id, @actor, 'delfina', 'pov', pov_id, @fields, @old_json, @new_json, 'all', CURRENT_TIMESTAMP()
   FROM `{pov}` WHERE pov_id = @pov_id;
 END IF;
 COMMIT TRANSACTION;
@@ -202,7 +202,7 @@ class BigQueryPovRepo:
         return PovOwnerView(**dict(rows[0].items())) if rows else None
 
     def list(self) -> list[PovListItem]:
-        # Delphina staff see every PoV; the table is small. Capped, newest first.
+        # Delfina staff see every PoV; the table is small. Capped, newest first.
         # The decision date comes from the plan's decision milestone: one grouped subquery, joined on
         # the PoV id (both tables are small and clustered on pov_id).
         rows = self._run(
@@ -220,7 +220,7 @@ class BigQueryPovRepo:
         )
         return [list_item(dict(r.items())) for r in rows]
 
-    # -- team (who at Delphina runs the PoV) -----------------------------------------
+    # -- team (who at Delfina runs the PoV) -----------------------------------------
 
     def team(self, pov_id: str) -> dict[str, object] | None:
         """The PoV's owner and its live member rows, in one job."""
@@ -267,10 +267,10 @@ class BigQueryPovRepo:
         self._run(sql, params, retry=True)
 
     def staff(self) -> list[dict[str, object]]:
-        """Everyone at Delphina who can sign in (for the Account Executive / Solution Engineer pickers)."""
+        """Everyone at Delfina who can sign in (for the Account Executive / Solution Engineer pickers)."""
         rows = self._run(
             f"SELECT LOWER(email) AS email FROM `{pov_table('vendor_user')}` "
-            "WHERE is_delphina = TRUE ORDER BY email LIMIT 200",
+            "WHERE is_delfina = TRUE ORDER BY email LIMIT 200",
             [],
         )
         return [dict(r.items()) for r in rows]
@@ -303,7 +303,7 @@ INSERT INTO `{pov}` (pov_id, title, prospect_name, prospect_domain, status, curr
 VALUES (@pov_id, @title, @prospect_name, @prospect_domain, 'draft', @currency, @start_date, @end_date,
   @owner_email, @account_id, 1, 1, @owner_email, CURRENT_TIMESTAMP(), @owner_email, CURRENT_TIMESTAMP());
 INSERT INTO `{log}` ({LOG_COLUMNS})
-VALUES (@pov_id, 1, @op_id, @owner_email, 'delphina', 'pov', @pov_id, 'created', NULL, NULL, 'all', CURRENT_TIMESTAMP());
+VALUES (@pov_id, 1, @op_id, @owner_email, 'delfina', 'pov', @pov_id, 'created', NULL, NULL, 'all', CURRENT_TIMESTAMP());
 COMMIT TRANSACTION;
 """
         self._run(

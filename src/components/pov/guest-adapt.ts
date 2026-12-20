@@ -13,7 +13,7 @@ export function adaptGuestRow(kind: string, row: Record<string, unknown>): Recor
   const base = { ...STAMP, created_at: at, updated_at: at, ...row };
   if (kind !== "pain_point") return base;
   // "Verified by —" would read as a gap: say who, at the level a prospect is told.
-  return { ...base, verified_by: row.verified === true ? "Delphina" : null, verified_at: null };
+  return { ...base, verified_by: row.verified === true ? "Delfina" : null, verified_at: null };
 }
 
 export function guestToPlan(data: unknown): PlanView {

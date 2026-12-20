@@ -1,4 +1,4 @@
-"""Account book and Account 360 for Delphina staff (the Renewals tab). Read-only."""
+"""Account book and Account 360 for Delfina staff (the Renewals tab). Read-only."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from typing import Annotated, Any, Protocol
 from fastapi import APIRouter, Depends, HTTPException, Path, Request
 
 from api._lib import accounts_bq
-from api._lib.auth import require_delphina
+from api._lib.auth import require_delfina
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/py/accounts", tags=["accounts"], dependencies=[Depends(require_delphina)])
+router = APIRouter(prefix="/api/py/accounts", tags=["accounts"], dependencies=[Depends(require_delfina)])
 
 
 class AccountsSource(Protocol):
