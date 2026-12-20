@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Source = Literal["Gong", "Telemetry", "HubSpot", "WisdomAI"]
+Source = Literal["Gong", "Telemetry", "HubSpot", "Pylon", "WisdomAI"]
 
 RiskDriverCode = Literal[
     "CHURN_INTENT",

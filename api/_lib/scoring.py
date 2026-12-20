@@ -255,11 +255,12 @@ def _risk_drivers(
                     label=f"{n} urgent ticket{'s' if n > 1 else ''} open >7d",
                     source_refs=[
                         SourceRef(
-                            source="HubSpot",
-                            ref_label=f"[HubSpot: ticket #{oldest.ticket_id}, opened {oldest.opened_date.isoformat()}]",
+                            source="Pylon",
+                            ref_label=f"[Pylon: ticket #{oldest.ticket_id}, opened {oldest.opened_date.isoformat()}]",
                             start_date=oldest.opened_date,
                             end_date=oldest.opened_date,
                             record_id=oldest.ticket_id,
+                            url=oldest.url,
                         )
                     ],
                 )

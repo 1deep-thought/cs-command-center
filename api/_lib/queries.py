@@ -6,7 +6,9 @@ ASSUMED SCHEMA (pending @data-architect review — see docs/specs/health-renewal
   hubspot_companies        account_id, name, plan, owner_id, owner_name, arr, licensed_seats,
                            contract_end_date, created_date
   hubspot_renewal_deals    account_id, close_date, is_closed               (open Renewal-pipeline deals)
-  hubspot_tickets          ticket_id, account_id, priority, is_open, created_date
+  support_tickets          created_at [PARTITION by DATE], account_id [CLUSTER], ticket_number,
+                           priority (urgent|high|normal|low), is_open, link
+                           (mirrors core.fct_support_ticket; Pylon is the ticket source)
   telemetry_accounts       account_id, first_active_date                   (entity map)
   telemetry_user_days      activity_date [PARTITION], account_id [CLUSTER], user_id
                            (one row per qualifying active user-day; internal/service users excluded upstream)
@@ -34,6 +36,8 @@ from .scoring import Windows
 # Gong lookback for "last call" recency. Calls older than this read as "never",
 # which scores identically (>90d → 0) and keeps the partition scan bounded.
 GONG_LOOKBACK_DAYS = 365
+# Open tickets older than this are not read. A year covers any ticket a CSM would still chase.
+TICKET_LOOKBACK_DAYS = 365
 
 SQL = """
 DECLARE as_of DATE DEFAULT @as_of;
@@ -134,12 +138,18 @@ flagged AS (
   GROUP BY t.account_id
 ),
 
--- Support
+-- Support (Pylon). Open tickets older than the lookback are ignored to keep the partition scan bounded.
 tickets AS (
   SELECT account_id,
-         ARRAY_AGG(STRUCT(ticket_id, priority, created_date AS opened_date) ORDER BY created_date) AS open_tickets
-  FROM `{ds}.hubspot_tickets`
-  WHERE is_open AND account_id IN (SELECT account_id FROM companies)
+         ARRAY_AGG(STRUCT(
+           CAST(ticket_number AS STRING) AS ticket_id,
+           CASE priority WHEN 'urgent' THEN 'Urgent' WHEN 'high' THEN 'High' WHEN 'normal' THEN 'Medium' ELSE 'Low' END AS priority,
+           DATE(created_at) AS opened_date,
+           link AS url) ORDER BY created_at) AS open_tickets
+  FROM `{ds}.support_tickets`
+  WHERE created_at >= TIMESTAMP(DATE_SUB(as_of, INTERVAL @ticket_lookback_days DAY))
+    AND DATE(created_at) <= as_of
+    AND is_open AND account_id IN (SELECT account_id FROM companies)
   GROUP BY account_id
 ),
 wisdom AS (
@@ -208,6 +218,7 @@ def fetch_account_inputs(as_of: date, owner: str | None) -> list[AccountInputs]:
     job_config = bigquery.QueryJobConfig(
         query_parameters=[
             bigquery.ScalarQueryParameter("as_of", "DATE", as_of),
+            bigquery.ScalarQueryParameter("ticket_lookback_days", "INT64", TICKET_LOOKBACK_DAYS),
             bigquery.ScalarQueryParameter("owner", "STRING", owner),
             bigquery.ScalarQueryParameter("last_start", "DATE", w.last_30d[0]),
             bigquery.ScalarQueryParameter("prior_start", "DATE", w.prior_30d[0]),

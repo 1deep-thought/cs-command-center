@@ -93,8 +93,10 @@ def mock_accounts(as_of: date) -> list[AccountInputs]:
         acct(2, "Halcyon Health", "Enterprise", "own_dev", 268_000, 22, adopted=1,
              wau=42, licensed_seats=150, active_user_days_last_30d=820, active_user_days_prior_30d=1210,
              last_customer_call=call(74, "g2a"), last_exec_call=call(131, "g2e"),
-             open_tickets=[OpenTicket(ticket_id="48213", priority="Urgent", opened_date=d(17)),
-                           OpenTicket(ticket_id="48390", priority="High", opened_date=d(9))],
+             open_tickets=[OpenTicket(ticket_id="5821", priority="Urgent", opened_date=d(17),
+                                      url="https://app.usepylon.com/issues/5821"),
+                           OpenTicket(ticket_id="5874", priority="High", opened_date=d(9),
+                                      url="https://app.usepylon.com/issues/5874")],
              wisdom_questions_30d=22, wisdom_unresolved_30d=9,
              snap={"score": 46, "band": "at_risk", "util": 0.39, "call": 44}),
         # Past due, Watch.
@@ -146,7 +148,8 @@ def mock_accounts(as_of: date) -> list[AccountInputs]:
         acct(14, "Verity Legal", "Growth", "own_dev", 58_000, 150, snap={"score": 84}),
         acct(15, "Kestrel Energy", "Enterprise", "own_kim", 233_000, 104,
              flagged_calls_90d=[flag(15, "g15a", "competitor")], last_customer_call=call(15, "g15a"),
-             open_tickets=[OpenTicket(ticket_id="47751", priority="Medium", opened_date=d(30))],
+             open_tickets=[OpenTicket(ticket_id="5702", priority="Medium", opened_date=d(30),
+                                      url="https://app.usepylon.com/issues/5702")],
              snap={"score": 83}),
         # Closed renewal (should never appear) and missing renewal date.
         acct(16, "Driftwood Labs", "Starter", "own_ana", 9_000, 5, renewal_deal_open=False),

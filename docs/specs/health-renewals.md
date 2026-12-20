@@ -54,7 +54,7 @@ Five components, each normalized to 0–100, weighted to a 0–100 score. Intege
 | C2 | **Usage trend** | **20** | Telemetry | Direction of travel |
 | C3 | **Relationship** | **20** | Gong | Whether we're in the room, and whether the room is unhappy |
 | C4 | **Key feature adoption** | **15** | Telemetry | Depth/stickiness |
-| C5 | **Support friction** | **15** | HubSpot tickets + WisdomAI | Unresolved pain |
+| C5 | **Support friction** | **15** | Pylon tickets + WisdomAI | Unresolved pain |
 
 ### 2.2 Normalization rules (each clamped to [0, 100], rounded to integer)
 
@@ -78,7 +78,7 @@ Five components, each normalized to 0–100, weighted to a 0–100 score. Intege
 
 **C5 Support friction**
 - Start at 100.
-- −20 per open HubSpot ticket with priority High or Urgent (any age).
+- −20 per open Pylon ticket with priority High or Urgent (any age). Pylon priorities map urgent→Urgent, high→High, normal→Medium, low→Low.
 - −10 per other open ticket older than 14 days.
 - If WisdomAI questions in `last_30d` ≥ 5: subtract `round(50 × unresolved_rate)`, where `unresolved_rate = unresolved_questions / total_questions`. "Unresolved" means WisdomAI marked the question unanswered, or the user gave negative feedback with no follow-up answer.
 - Floor 0. If there are no tickets and fewer than 5 questions, the score is 100.
@@ -113,12 +113,34 @@ A component that is **excluded** drops out of both the numerator and the denomin
 | Gong-mapped, zero customer calls, account age ≤ 90d | Exclude C3 (onboarding calls may go through Implementation, outside Gong). | `gong_new_account` |
 | No telemetry mapping at all | Exclude C1, C2, C4 → **Insufficient data**. | `telemetry_unmapped` |
 | WisdomAI not deployed / < 5 questions | C5 uses tickets only (no exclusion). | none |
-| HubSpot ticket sync unavailable for the run | Exclude C5. | `tickets_unavailable` |
+| Pylon ticket sync unavailable for the run | Exclude C5. | `tickets_unavailable` |
 | No snapshot 30 days ago (new account or pipeline start) | `health_score_delta_30d = null`, shown as "—" with tooltip "New". Never shown as 0. | none |
 
 Sanity check: an account with all five components available, no exclusions, uses the full 100 weight.
 
 ---
+
+### 2.5 Warehouse health score v2: support pillar (Account 360)
+
+The daily score in `cs_analytics.account_health_daily` / `account_health_components` (what Account 360 shows) is
+built in BigQuery, not by `scoring.py`. Its v2 rebuild (`db/2026-12-20_health_support_v2.sql`, 2026-12-20) reads
+support from `core.fct_support_ticket` and `core.fct_support_ticket_event` (Pylon, one row per ticket and one per
+lifecycle event). The support pillar keeps 25 of 100 points. Each metric scores 100 at green and 0 at red,
+linear between:
+
+| Metric | Weight | Green | Red | Value |
+|---|---|---|---|---|
+| `open_high_priority_tickets` | 0.08 | 0 | 2 | Open urgent/high tickets at end of day |
+| `csat_30d` | 0.06 | 4.3 | 3.5 | Mean CSAT submitted in the last 30 days (none: skipped) |
+| `sla_breaches_30d` | 0.04 | 0 | 3 | SLA breaches in the last 30 days |
+| `ticket_volume_change_30d` | 0.03 | 0 | +50% | (opened last 30d + 2) / (opened prior 30d + 2) − 1 |
+| `aging_open_tickets` | 0.02 | 0 | 3 | Open tickets older than 14 days |
+| `reopen_rate_30d` | 0.02 | 5% | 20% | Reopens / resolutions in the last 30 days (none: skipped) |
+
+Guardrails (cap the score at 55): `support_load` (3+ open urgent/high or 3+ escalated open tickets, unchanged)
+and new `aged_escalation` (an escalated urgent ticket open more than 7 days). Risk flags `high_priority_ticket`,
+`sla_breach` and new `aged_escalation` come from the same tables. Ticket state on each past day is replayed from
+the event table, so history is not rewritten by later changes.
 
 ## 3. Renewals view
 
@@ -174,7 +196,7 @@ Deterministic rules only. No LLM-generated "why" on this page. Each driver has a
 | Sev | Code | Trigger (evaluated at `as_of_date`) | Label template | Source ref |
 |---|---|---|---|---|
 | 1 | `CHURN_INTENT` | Customer call in last 90d tagged with churn/cancel/non-renewal intent (Gong tracker `churn_intent`) | "Churn intent raised on call" | `[Gong: 2026-10-14]` (call date; links to call at timestamp) |
-| 2 | `URGENT_TICKETS` | ≥1 open High/Urgent HubSpot ticket older than 7d | "2 urgent tickets open >7d" | `[HubSpot: ticket #48213, opened 2026-11-02]` (oldest one) |
+| 2 | `URGENT_TICKETS` | ≥1 open High/Urgent Pylon ticket older than 7d | "2 urgent tickets open >7d" | `[Pylon: ticket #5821, opened 2026-11-02]` (oldest one, linked to the Pylon issue) |
 | 3 | `USAGE_DROP` | `r ≤ −20%` (requires ≥60d telemetry) | "Active users −32% vs prior 30d" | `[Telemetry: 2026-10-21..2026-11-19 vs 2026-09-21..2026-10-20]` |
 | 4 | `NO_CUSTOMER_CALL` | No customer call in last 60d (account age > 90d, Gong-mapped) | "No customer call in 74d" | `[Gong: 2026-09-06]` (last call), or `[Gong: none]` |
 | 5 | `RISK_MENTION` | Customer call in last 90d tagged competitor, budget/price pushback, or renewal hesitation (Gong trackers `competitor`, `budget_pricing`, `renewal_hesitation`) | "Competitor mentioned on call" / "Pricing pushback on call" | `[Gong: 2026-10-14]` |
@@ -184,7 +206,7 @@ Deterministic rules only. No LLM-generated "why" on this page. Each driver has a
 | 9 | `KEY_FEATURE_UNADOPTED` | Any key feature below the adoption threshold in last 30d (≥30d telemetry) | "Not adopted: Workflows" (lists up to 2) | `[Telemetry: 2026-10-21..2026-11-19]` |
 
 Rules:
-- Ref formats are fixed: `[Source: YYYY-MM-DD]` for a point event, `[Source: YYYY-MM-DD..YYYY-MM-DD]` for a window, `[HubSpot: ticket #id, opened YYYY-MM-DD]` for tickets. Sources are exactly `Gong`, `Telemetry`, `HubSpot`, `WisdomAI`.
+- Ref formats are fixed: `[Source: YYYY-MM-DD]` for a point event, `[Source: YYYY-MM-DD..YYYY-MM-DD]` for a window, `[Pylon: ticket #number, opened YYYY-MM-DD]` for tickets. Sources are exactly `Gong`, `Telemetry`, `HubSpot`, `Pylon`, `WisdomAI`.
 - A driver never fires off an excluded component's data (e.g. no `USAGE_DROP` when telemetry is < 60d).
 - `data_gaps` show as a separate neutral gray chip ("Data gap: seat count missing"), never as red risk drivers.
 - Healthy accounts can still carry drivers (e.g. `NO_EXEC_CALL`). Drivers are evidence, not band.
@@ -220,7 +242,7 @@ SourceRef
   start_date: date | None
   end_date: date | None             # == start_date for point events
   record_id: str | None             # gong call_id, ticket id, etc.
-  url: str | None                   # deep link (Gong call timestamp, HubSpot ticket)
+  url: str | None                   # deep link (Gong call timestamp, Pylon issue)
 
 RiskDriver
   code: Literal["CHURN_INTENT","URGENT_TICKETS","USAGE_DROP","NO_CUSTOMER_CALL",
