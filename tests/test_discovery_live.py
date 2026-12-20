@@ -97,7 +97,7 @@ def test_points_go_under_the_hat_everyone_is_on_and_carry_their_author():
     hers = live_view(repo.live(sid), seat(repo.live(sid), PRIYA, False))
     assert [(n.body, n.author_name, n.author_kind, n.mine) for n in hers.notes] == [
         ("Month-end takes 9 days", "Priya Rao", "participant", True),
-        ("Three source systems", "dana", "delphina", False),
+        ("Three source systems", "dana", "delfina", False),
         ("Typed as the hat changed", "Priya Rao", "participant", True),
     ]
     assert hers.me.can_control is False and hers.participant_names == ["Priya Rao"] and hers.facilitator_name == "dana"

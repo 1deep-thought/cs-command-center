@@ -69,7 +69,7 @@ class FakeItems:
 
     def write_item(
         self, spec, mode, *, pov_id, item_id, actor, op_id, values, old, base_version, expected_seq=None,
-        statuses=("draft", "collaborating"), actor_kind="delphina",
+        statuses=("draft", "collaborating"), actor_kind="delfina",
     ):
         self.writes += 1
         self.kinds.append(actor_kind)
@@ -157,9 +157,9 @@ def test_sql_columns_only_come_from_the_spec():
 def test_sql_logs_every_row_of_a_write_under_the_same_actor_kind():
     for mode, values, kw in (("create", {"title": "t"}, {}), ("update", {"title": "t"}, {"base_version": 1})):
         sql, _ = build(PAIN_POINT, mode, values, actor_kind="prospect", **kw)
-        assert "'prospect'" in sql and "'delphina'" not in sql
+        assert "'prospect'" in sql and "'delfina'" not in sql
     sql, _ = build(PAIN_POINT, "delete", {}, base_version=1, actor_kind="prospect", cascade_tables={t: "p.d.link" for t, _ in PAIN_POINT.cascade})
-    assert sql.count("'prospect'") >= 2 and "'delphina'" not in sql and "link_removed" in sql
+    assert sql.count("'prospect'") >= 2 and "'delfina'" not in sql and "link_removed" in sql
     with pytest.raises(ValueError):
         build(PAIN_POINT, "create", {"title": "t"}, actor_kind="x'; DROP")
 

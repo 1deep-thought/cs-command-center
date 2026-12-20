@@ -386,7 +386,7 @@ export function RunClient({ initial }: { initial: LiveView }) {
                     ) : null}
                     <span className={`shrink-0 text-xs ${MUTED}`}>
                       {n.mine ? "You" : n.author_name}
-                      {n.author_kind === "delphina" ? " · Delfina" : ""}
+                      {n.author_kind === "delfina" ? " · Delfina" : ""}
                     </span>
                     {n.mine || control ? (
                       <button type="button" onClick={() => remove(n)} aria-label={`Remove the point “${n.body.slice(0, 60)}”`} className={`shrink-0 text-xs ${LINK}`}>

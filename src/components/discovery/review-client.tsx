@@ -268,7 +268,7 @@ export function ReviewClient({ initial }: { initial: LiveView }) {
                         <span className="min-w-0 break-words text-zinc-900 dark:text-zinc-100">{n.body}</span>
                         <span className={`shrink-0 text-xs ${MUTED}`}>
                           {n.author_name}
-                          {n.author_kind === "delphina" ? " · Delfina" : ""}
+                          {n.author_kind === "delfina" ? " · Delfina" : ""}
                         </span>
                       </li>
                     ))}

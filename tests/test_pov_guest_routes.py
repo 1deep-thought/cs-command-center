@@ -125,7 +125,7 @@ def test_delfina_staff_do_not_use_the_guest_plan_routes():
     app.dependency_overrides[get_guest_repo] = lambda: repo
     c = TestClient(app)
     assert c.get(f"{GUEST}/povs/p1/plan").status_code == 404 and c.get(f"{GUEST}/povs").json() == []
-    assert c.get(f"{GUEST}/me").json() == {"email": STAFF, "kind": "delphina", "is_admin": True}
+    assert c.get(f"{GUEST}/me").json() == {"email": STAFF, "kind": "delfina", "is_admin": True}
 
 
 def test_a_prospect_adds_and_edits_pain_points_and_criteria_but_nothing_that_is_delfinas():

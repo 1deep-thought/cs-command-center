@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS `rosy-pivot-169701.cs_pov.discovery_note` (
   body STRING NOT NULL,           -- the point, as typed
   author_email STRING NOT NULL,   -- lowercased sign-in email
   author_name STRING,             -- shown beside the point
-  author_kind STRING NOT NULL,    -- 'delphina' | 'participant'
+  author_kind STRING NOT NULL,    -- 'delfina' | 'participant'
   created_at TIMESTAMP NOT NULL,
   deleted_at TIMESTAMP,
   deleted_by STRING

@@ -6,7 +6,7 @@ import type { EvidenceSource, SolveBucket, StakeholderRole, ValueSource } from "
 
 export interface Me {
   email: string;
-  kind: "delphina" | "prospect";
+  kind: "delfina" | "prospect";
   is_admin: boolean;
 }
 

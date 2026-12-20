@@ -185,7 +185,7 @@ class GuestPovListItem(_Guest):
 
 class Me(_Guest):
     email: str
-    kind: Literal["delphina", "prospect"]
+    kind: Literal["delfina", "prospect"]
     is_admin: bool
 
 

@@ -84,7 +84,7 @@ UPDATE `{pov_table}` SET status = @target, seq = seq + 1, version = version + 1,
   WHERE pov_id = @pov_id AND status = @from_status AND deleted_at IS NULL{gate};
 IF @@row_count = 1 THEN
 {snapshot}  INSERT INTO `{log_table}` ({LOG_COLUMNS})
-    SELECT pov_id, seq, @op_id, @actor, 'delphina', 'pov', pov_id, 'status', @old_json, @new_json, 'all', CURRENT_TIMESTAMP()
+    SELECT pov_id, seq, @op_id, @actor, 'delfina', 'pov', pov_id, 'status', @old_json, @new_json, 'all', CURRENT_TIMESTAMP()
     FROM `{pov_table}` WHERE pov_id = @pov_id;
   SET result = 1;
 ELSEIF EXISTS (SELECT 1 FROM `{pov_table}` WHERE pov_id = @pov_id AND deleted_at IS NULL) THEN
@@ -116,7 +116,7 @@ UPDATE `{pov_table}` SET seq = seq + 1, updated_by = @actor, updated_at = CURREN
   WHERE pov_id = @pov_id AND status = 'collaborating' AND deleted_at IS NULL AND seq = @expected_seq;
 IF @@row_count = 1 THEN
   INSERT INTO `{log_table}` ({LOG_COLUMNS})
-    SELECT pov_id, seq, @op_id, @actor, 'delphina', 'pov', pov_id, @field, NULL, @new_json, 'all', CURRENT_TIMESTAMP()
+    SELECT pov_id, seq, @op_id, @actor, 'delfina', 'pov', pov_id, @field, NULL, @new_json, 'all', CURRENT_TIMESTAMP()
     FROM `{pov_table}` WHERE pov_id = @pov_id;
   SET result = 1;
 ELSEIF EXISTS (SELECT 1 FROM `{pov_table}` WHERE pov_id = @pov_id AND deleted_at IS NULL) THEN

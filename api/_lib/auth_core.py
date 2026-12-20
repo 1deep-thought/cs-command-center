@@ -6,8 +6,7 @@ Kept dependency-free so the whole flow unit-tests without network or secrets:
 Model (docs: "Proof of Value Workspace: Design"):
 - Delfina staff sign in with Google. The API receives the Google ID token as
   `Authorization: Bearer <token>`.
-- Being allowed in means a `vendor_user` row with is_delphina = TRUE (the BigQuery column keeps
-  its old spelling; the code reads it as is_delfina). Anyone else
+- Being allowed in means a `vendor_user` row with is_delfina = TRUE. Anyone else
   with a valid Google token gets 403, never a partial view.
 - Every failure path denies. A lookup error is a 503, never an allow.
 """
@@ -45,8 +44,8 @@ class Principal(BaseModel):
     is_admin: bool
     # "prospect": someone from a customer's side, invited to one or more PoVs. Never an admin,
     # and never accepted by `require_delfina`: only the guest routes take them.
-    # "delphina" is a stored value (BigQuery actor_kind/author_kind rows), so it keeps its old spelling.
-    kind: Literal["delphina", "prospect"] = "delphina"
+    # "delfina" is a stored value (BigQuery actor_kind/author_kind rows), so it keeps its old spelling.
+    kind: Literal["delfina", "prospect"] = "delfina"
 
 
 class VendorUserRow(BaseModel):

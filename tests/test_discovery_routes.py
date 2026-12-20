@@ -92,7 +92,7 @@ def as_user(repo, email, kind):
     """A signed-in person on the routes everyone in the room uses."""
     who = Principal(email=email, is_admin=False, kind=kind)
     app.dependency_overrides[require_user] = lambda: who
-    if kind == "delphina":
+    if kind == "delfina":
         app.dependency_overrides[require_delfina] = lambda: who
     else:
         app.dependency_overrides.pop(require_delfina, None)  # the real check: a participant is not staff
@@ -106,7 +106,7 @@ def test_a_session_runs_with_staff_moving_the_hats_and_everyone_adding_points(mo
     for name in ("AUTH_DEV_EMAIL", "VERCEL", "VERCEL_ENV"):
         monkeypatch.delenv(name, raising=False)
     repo = Repo()
-    staff = as_user(repo, STAFF, "delphina")
+    staff = as_user(repo, STAFF, "delfina")
     sid = staff.post(URL, json={"title": "Claims discovery", "pov_id": "p1"}).json()["session_id"]
     one = f"{URL}/{sid}"
     staff.patch(one, json={"base_version": 1, "op_id": str(uuid4()), "participants": [{"email": PRIYA, "name": "Priya Rao"}]})
@@ -149,7 +149,7 @@ def test_a_session_runs_with_staff_moving_the_hats_and_everyone_adding_points(mo
     assert stranger.delete(f"{LIVE}/{sid}/notes/{note_id}").status_code == 404
 
     # Staff see the same room, can remove any point, and end the session.
-    staff = as_user(repo, STAFF, "delphina")
+    staff = as_user(repo, STAFF, "delfina")
     room = staff.get(f"{LIVE}/{sid}/live").json()
     assert room["me"]["can_control"] is True and room["notes"][0]["mine"] is False
     assert staff.delete(f"{LIVE}/{sid}/notes/{note_id}").status_code == 204
@@ -170,7 +170,7 @@ def test_a_session_runs_with_staff_moving_the_hats_and_everyone_adding_points(mo
     assert seen["chosen"] == [{"note_id": idea, "owner": "Priya Rao", "next_step": "List the fields"}]
     assert priya.post(rating, json={"op_id": str(uuid4()), "value": "low", "effort": "low"}).status_code == 401  # staff only
     assert priya.post(choice, json={"op_id": str(uuid4()), "chosen": False}).status_code == 401
-    staff = as_user(repo, STAFF, "delphina")
+    staff = as_user(repo, STAFF, "delfina")
 
     assert press("end").status_code == 204
     assert staff.post(rating, json={"op_id": str(uuid4()), "value": "high", "effort": "high"}).status_code == 204  # still editable once done

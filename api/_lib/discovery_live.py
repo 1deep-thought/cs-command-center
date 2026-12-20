@@ -75,7 +75,7 @@ class LiveNote(BaseModel):
     step: str
     body: str
     author_name: str
-    author_kind: Literal["delphina", "participant"]
+    author_kind: Literal["delfina", "participant"]
     mine: bool
     created_at: datetime
 
@@ -130,7 +130,7 @@ class ChoiceIn(Strict):
 
 class LiveMe(BaseModel):
     name: str
-    kind: Literal["delphina", "participant"]
+    kind: Literal["delfina", "participant"]
     can_control: bool
 
 
@@ -168,18 +168,18 @@ class Seat:
 
     email: str
     name: str
-    kind: Literal["delphina", "participant"]
+    kind: Literal["delfina", "participant"]
 
     @property
     def can_control(self) -> bool:
-        return self.kind == "delphina"
+        return self.kind == "delfina"
 
 
 def seat(row: dict[str, Any], email: str, is_staff: bool) -> Seat | None:
     """None = this person has no place in this session."""
     email = email.strip().lower()
     if is_staff:
-        return Seat(email, display_name(email), "delphina")
+        return Seat(email, display_name(email), "delfina")
     for person in read_board(row.get("board"))["participants"]:
         if person["email"] == email:
             return Seat(email, person["name"], "participant")
@@ -229,7 +229,8 @@ def live_view(row: dict[str, Any], who: Seat) -> LiveView:
         LiveNote(
             note_id=str(n["note_id"]), step=str(n["hat"]), body=str(n["body"]),
             author_name=str(n.get("author_name") or "") or "Someone",
-            author_kind="delphina" if n.get("author_kind") == "delphina" else "participant",
+            # "delphina" is the old spelling, still in notes written before the rename.
+            author_kind="delfina" if n.get("author_kind") in ("delfina", "delphina") else "participant",
             mine=str(n.get("author_email") or "").lower() == who.email, created_at=n["created_at"],
         )
         for n in row.get("notes") or []

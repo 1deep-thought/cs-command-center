@@ -28,7 +28,7 @@ LOG_COLUMNS = (
 )
 NO_LIMIT = 1_000_000
 EDITABLE = ("draft", "collaborating")
-ACTOR_KINDS = frozenset({"delphina", "prospect"})
+ACTOR_KINDS = frozenset({"delfina", "prospect"})
 KNOWN_STATUSES = frozenset({"draft", "collaborating", "locked", "decided"})
 
 
@@ -57,7 +57,7 @@ def build_write_script(
     cascade_tables: dict[str, str] | None = None,
     expected_seq: int | None = None,
     statuses: tuple[str, ...] = EDITABLE,
-    actor_kind: str = "delphina",
+    actor_kind: str = "delfina",
 ) -> tuple[str, list[Param]]:
     """`statuses`: the plan statuses this write is allowed in (from code, never from a request)."""
     if not statuses or not set(statuses) <= KNOWN_STATUSES:

@@ -109,7 +109,7 @@ export interface LiveNote {
   step: StepKey;
   body: string;
   author_name: string;
-  author_kind: "delphina" | "participant";
+  author_kind: "delfina" | "participant";
   /** This person wrote it, so they may remove it. */
   mine: boolean;
   created_at: string;
@@ -172,7 +172,7 @@ export interface LiveView {
   chosen: Chosen[];
   /** The server's clock, for the countdown (screens' own clocks differ). */
   server_time: string;
-  me: { name: string; kind: "delphina" | "participant"; can_control: boolean };
+  me: { name: string; kind: "delfina" | "participant"; can_control: boolean };
 }
 
 /** POST /api/guest/discovery/{id}/notes. 409 "not_running" | "wrong_step" | "full". A point goes

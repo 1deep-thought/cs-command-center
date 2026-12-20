@@ -66,7 +66,7 @@ def _lookup_vendor_user(email: str) -> VendorUserRow | None:
     from .pov_bigquery import get_pov_client, pov_table
 
     job = get_pov_client().query(
-        f"SELECT email, is_delphina AS is_delfina, is_admin FROM `{pov_table('vendor_user')}` "
+        f"SELECT email, is_delfina, is_admin FROM `{pov_table('vendor_user')}` "
         "WHERE LOWER(email) = @email LIMIT 1",
         job_config=bigquery.QueryJobConfig(
             query_parameters=[bigquery.ScalarQueryParameter("email", "STRING", email)]

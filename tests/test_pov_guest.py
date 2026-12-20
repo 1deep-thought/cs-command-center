@@ -134,7 +134,7 @@ def test_someone_not_invited_is_turned_away():
 def test_staff_stay_staff_and_are_never_looked_up_as_prospects():
     lookups = []
     p = user("dana@delfina.example", staff=VendorUserRow(email="dana@delfina.example", is_delfina=True, is_admin=True), invited=True, lookups=lookups)
-    assert (p.kind, p.is_admin) == ("delphina", True) and lookups == []
+    assert (p.kind, p.is_admin) == ("delfina", True) and lookups == []
 
 
 def test_a_failed_invitation_lookup_lets_nobody_in():
@@ -253,4 +253,4 @@ def test_invite_needs_an_active_stakeholder_with_an_email_who_is_not_staff():
 def test_prospect_writes_are_logged_as_the_prospects():
     repo, _ = seeded()
     create_item(repo, PAIN_POINT, "p1", GuestPainPointCreate(title="From the customer").as_staff("Priya Rao"), PROSPECT, actor_kind="prospect")
-    assert repo.kinds[-1] == "prospect" and repo.kinds[0] == "delphina"
+    assert repo.kinds[-1] == "prospect" and repo.kinds[0] == "delfina"
