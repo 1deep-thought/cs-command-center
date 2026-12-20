@@ -70,6 +70,7 @@ export const seg = (s: string | null | undefined): string => (s && SEGMENT[s]) |
 export function fmtVal(metric: string, v: Num): string {
   if (v == null) return "—";
   const n = Number(v);
+  if (/_change_/.test(metric)) return (n > 0 ? "+" : "") + pct(n);
   if (/pct|rate|utilization/.test(metric)) return pct(n);
   if (/engaged/.test(metric)) return n ? "Yes" : "No";
   if (/csat/.test(metric)) return n.toFixed(1) + " / 5";

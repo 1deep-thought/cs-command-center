@@ -31,9 +31,11 @@ class FlaggedCall(CallRef):
 
 
 class OpenTicket(_In):
+    """An open support ticket (Pylon, via core.fct_support_ticket). ticket_id is the Pylon number."""
     ticket_id: str
     priority: TicketPriority
     opened_date: date
+    url: str | None = None
 
 
 class Snapshot30d(_In):
@@ -73,7 +75,7 @@ class AccountInputs(_In):
     last_exec_call: CallRef | None
     flagged_calls_90d: list[FlaggedCall]
 
-    # HubSpot tickets + WisdomAI
+    # Pylon support tickets + WisdomAI
     tickets_available: bool
     open_tickets: list[OpenTicket]
     wisdom_questions_30d: int

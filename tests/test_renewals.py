@@ -38,6 +38,17 @@ def test_churn_intent_overrides_band(accounts):
     assert s.risk_drivers[0].source_refs[0].ref_label.startswith("[Gong: 2026-11-10]")
 
 
+def test_urgent_tickets_cite_pylon(accounts):
+    s = score_account(accounts["Halcyon Health"], AS_OF)
+    d = next(d for d in s.risk_drivers if d.code == "URGENT_TICKETS")
+    assert d.label == "2 urgent tickets open >7d"
+    ref = d.source_refs[0]
+    assert ref.source == "Pylon"
+    assert ref.ref_label == "[Pylon: ticket #5821, opened 2026-11-02]"
+    assert ref.record_id == "5821"
+    assert ref.url == "https://app.usepylon.com/issues/5821"
+
+
 def test_missing_seats_rescales_not_zero(accounts):
     s = score_account(accounts["Brightline Media"], AS_OF)
     assert s.component_scores["seat_utilization"] is None

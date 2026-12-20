@@ -1,7 +1,7 @@
 // Mirror of api/_lib/models.py — keep in lockstep (CLAUDE.md: Schema Parity).
 // Dates are ISO strings ("YYYY-MM-DD") on the wire.
 
-export type Source = "Gong" | "Telemetry" | "HubSpot" | "WisdomAI";
+export type Source = "Gong" | "Telemetry" | "HubSpot" | "Pylon" | "WisdomAI";
 
 export interface SourceRef {
   source: Source;

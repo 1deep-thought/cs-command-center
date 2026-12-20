@@ -362,6 +362,7 @@ function TrendChart({ rows }: { rows: HealthTrendRow[] }) {
 const GUARDRAIL: Record<string, string> = {
   answer_quality: "Answer quality is poor (success < 75% and thumbs-down > 5%)",
   support_load: "3 or more urgent tickets are open",
+  aged_escalation: "An escalated urgent ticket has been open more than 7 days",
   meeting_gap: "No CSM touch in 90+ days",
 };
 
