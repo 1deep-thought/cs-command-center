@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { DiscoveryList } from "@/components/discovery/list";
 import { POV_SHELL, MUTED } from "@/components/pov/layout";
 
-export const metadata: Metadata = { title: "Discovery · CS Command Center" };
+export const metadata: Metadata = { title: "Discovery · Customer Lifecycle HQ" };
 
-// Discovery sessions (Delphina staff). The list reads an uncached API, so it streams in.
+// Discovery sessions (Delfina staff). The list reads an uncached API, so it streams in.
 export default function Page() {
   return (
     <main className={POV_SHELL}>

@@ -17,7 +17,7 @@ async function guestGet<T>(path: string): Promise<T | null> {
   return res.json() as Promise<T>;
 }
 
-/** Who is signed in: Delphina staff or a prospect. Throws NotAuthorizedError for anyone else. */
+/** Who is signed in: Delfina staff or a prospect. Throws NotAuthorizedError for anyone else. */
 export async function getMe(): Promise<Me> {
   const me = await guestGet<Me>("/me");
   if (me === null) throw new Error("Guest API: /me not found");
@@ -45,7 +45,7 @@ export async function getLiveSession(sessionId: string): Promise<import("@/types
   return guestGet(`/discovery/${sessionId}/live`);
 }
 
-/** The sessions a participant takes part in (empty for Delphina staff, who have their own list). */
+/** The sessions a participant takes part in (empty for Delfina staff, who have their own list). */
 export async function getMySessions(): Promise<import("@/types/discovery").MySession[]> {
   return (await guestGet<import("@/types/discovery").MySession[]>("/discovery")) ?? [];
 }

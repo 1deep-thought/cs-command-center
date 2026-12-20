@@ -123,7 +123,7 @@ COMMIT TRANSACTION;
 
 
 def list_item(row: dict[str, Any]) -> PovListItem:
-    """A list row plus Delphina's estimated investment, worked out from the dates read with it."""
+    """A list row plus Delfina's estimated investment, worked out from the dates read with it."""
     estimate = investment(row.pop("kickoff_date", None), row.get("decision_date"), row.pop("start_date", None), row.get("end_date"))
     return PovListItem(**row, invest_minor=estimate["total_minor"] if estimate else None)  # type: ignore[arg-type]
 
@@ -202,7 +202,7 @@ class BigQueryPovRepo:
         return PovOwnerView(**dict(rows[0].items())) if rows else None
 
     def list(self) -> list[PovListItem]:
-        # Delphina staff see every PoV; the table is small. Capped, newest first.
+        # Delfina staff see every PoV; the table is small. Capped, newest first.
         # The decision date comes from the plan's decision milestone: one grouped subquery, joined on
         # the PoV id (both tables are small and clustered on pov_id).
         rows = self._run(
@@ -220,7 +220,7 @@ class BigQueryPovRepo:
         )
         return [list_item(dict(r.items())) for r in rows]
 
-    # -- team (who at Delphina runs the PoV) -----------------------------------------
+    # -- team (who at Delfina runs the PoV) -----------------------------------------
 
     def team(self, pov_id: str) -> dict[str, object] | None:
         """The PoV's owner and its live member rows, in one job."""
@@ -267,7 +267,7 @@ class BigQueryPovRepo:
         self._run(sql, params, retry=True)
 
     def staff(self) -> list[dict[str, object]]:
-        """Everyone at Delphina who can sign in (for the Account Executive / Solution Engineer pickers)."""
+        """Everyone at Delfina who can sign in (for the Account Executive / Solution Engineer pickers)."""
         rows = self._run(
             f"SELECT LOWER(email) AS email FROM `{pov_table('vendor_user')}` "
             "WHERE is_delphina = TRUE ORDER BY email LIMIT 200",

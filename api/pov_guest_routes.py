@@ -1,6 +1,6 @@
 """Routes for prospects: people from a customer's side who were invited to a PoV.
 
-This is the ONLY router a prospect can use. Every other router sits behind `require_delphina`,
+This is the ONLY router a prospect can use. Every other router sits behind `require_delfina`,
 which turns prospects away, so nothing is opened to them by accident: a route is theirs only if
 it is written here. Each route about a PoV first checks that the caller is on that PoV
 (`on_pov`); a PoV they are not on does not exist as far as they can tell (404).
@@ -63,7 +63,7 @@ Repo = Annotated[Any, Depends(get_guest_repo)]
 
 def on_pov(pov_id: PovId, user: User, repo: Repo) -> dict[str, Any]:
     """The caller's place on this PoV: {pov_id, stakeholder_id, name, status}. 404 for anyone
-    who is not an invited prospect on it, Delphina staff included (they use the staff routes)."""
+    who is not an invited prospect on it, Delfina staff included (they use the staff routes)."""
     place = repo.guest_access(pov_id, user.email) if user.kind == "prospect" else None
     if place is None:
         raise HTTPException(status_code=404, detail="pov_not_found")
@@ -144,7 +144,7 @@ def add_pain_point(pov_id: PovId, body: GuestPainPointCreate, user: User, repo: 
 def change_pain_point(pov_id: PovId, item_id: ItemId, body: GuestPainPointPatch, user: User, repo: Repo, place: Place):
     data = _checked(body.as_staff)
     if body.model_fields_set & VALUE_FIELDS:
-        # Changing a figure voids its verification, and verifying is Delphina's: once Delphina
+        # Changing a figure voids its verification, and verifying is Delfina's: once Delfina
         # has verified a value, a prospect asks them to change it.
         current = repo.get_item(PAIN_POINT, pov_id, item_id)
         if current is not None and current.get("value_source") == "verified":
@@ -166,7 +166,7 @@ def change_criterion(pov_id: PovId, item_id: ItemId, body: GuestCriterionPatch, 
 
 
 def _remove(spec: ItemSpec, pov_id: str, item_id: str, base_version: int, op_id: UUID, user: Principal, repo: Any):
-    # A prospect removes only what they added themselves; the rest is for Delphina to tidy.
+    # A prospect removes only what they added themselves; the rest is for Delfina to tidy.
     current = repo.get_item(spec, pov_id, item_id)
     if current is None:
         raise HTTPException(status_code=404, detail="not_found")

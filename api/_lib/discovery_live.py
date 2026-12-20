@@ -2,7 +2,7 @@
 Mirrors the live types in src/types/discovery.ts; change both together.
 
 Who is in the room:
-  staff        anyone signed in at Delphina. They can move the hats and remove any point.
+  staff        anyone signed in at Delfina. They can move the hats and remove any point.
   participant  someone listed on the session by email. They see the session, add their own
                points and remove their own points. They never see anyone's email address.
 Everyone else gets "no such session".
@@ -158,7 +158,7 @@ class LiveView(BaseModel):
 
 
 def display_name(email: str) -> str:
-    """How a Delphina person is shown: the part of their email before the @."""
+    """How a Delfina person is shown: the part of their email before the @."""
     return email.split("@", 1)[0] or email
 
 

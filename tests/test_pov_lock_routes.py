@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from api._lib.auth import require_delphina
+from api._lib.auth import require_delfina
 from api._lib.auth_core import Principal
 from api.index import app
 from api.pov_lock_routes import get_lock_repo
@@ -15,7 +15,7 @@ URL = "/api/py/pov/p1"
 
 
 def client_for(repo, email=OWNER):
-    app.dependency_overrides[require_delphina] = lambda: Principal(email=email, is_admin=False)
+    app.dependency_overrides[require_delfina] = lambda: Principal(email=email, is_admin=False)
     app.dependency_overrides[get_lock_repo] = lambda: repo
     return TestClient(app)
 

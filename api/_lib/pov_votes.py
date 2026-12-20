@@ -4,9 +4,9 @@ Two kinds, each open in one status only:
   importance  while the plan is being agreed (collaborating): 3 must have, 2 important, 1 nice to have
   outcome     once the plan is locked:                        100 met, 50 partly met, 0 not met
 
-Only invited prospect members vote (Delphina does not vote on its own proof), one vote per
+Only invited prospect members vote (Delfina does not vote on its own proof), one vote per
 person per criterion per kind, changeable while that kind is open. Votes never change the plan:
-the recorded weights and the recorded score stay Delphina's; what members say is shown beside
+the recorded weights and the recorded score stay Delfina's; what members say is shown beside
 them. A vote counts only while its voter is still invited.
 
 Mirrors src/types/pov-votes.ts. Change both together.

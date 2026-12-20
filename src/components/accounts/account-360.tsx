@@ -463,7 +463,7 @@ function Domains({ d }: { d: AccountDetail }) {
     <>
       <h2>
         Knowledge-base readiness by domain{" "}
-        <Info tip="Coverage, validation and eval results for each context domain in each Delphina instance." />
+        <Info tip="Coverage, validation and eval results for each context domain in each Delfina instance." />
       </h2>
       <div className="tablewrap">
         <table>

@@ -1,4 +1,4 @@
-"""PoV endpoints for Delphina staff. Every route here sits behind require_delphina, and every
+"""PoV endpoints for Delfina staff. Every route here sits behind require_delfina, and every
 route that changes a PoV also behind the editor guard (admin, or the assigned AE or SE)."""
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Path
 from fastapi.responses import JSONResponse
 
-from api._lib.auth import require_delphina
+from api._lib.auth import require_delfina
 from api._lib.auth_core import Principal
 from api._lib.pov_access import editor_of
 from api._lib.pov_bigquery import CREDENTIALS_ENV
@@ -21,9 +21,9 @@ from api._lib.pov_team import assign
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/py/pov", tags=["pov"], dependencies=[Depends(require_delphina)])
+router = APIRouter(prefix="/api/py/pov", tags=["pov"], dependencies=[Depends(require_delfina)])
 
-Staff = Annotated[Principal, Depends(require_delphina)]
+Staff = Annotated[Principal, Depends(require_delfina)]
 PovId = Annotated[str, Path(min_length=1, max_length=64)]
 
 
@@ -47,7 +47,7 @@ def get_staff_check() -> Callable[[str], bool]:
 
     def is_staff(email: str) -> bool:
         row = _lookup_vendor_user(email)
-        return row is not None and row.is_delphina is True
+        return row is not None and row.is_delfina is True
 
     return is_staff
 
@@ -68,7 +68,7 @@ def list_all(repo: Repo) -> list[PovListItem]:
 # Declared before "/{pov_id}" so the fixed path wins. PoV ids are UUIDs or "seed-…", never "staff".
 @router.get("/staff", response_model=list[StaffMember])
 def list_staff(repo: Repo):
-    """Delphina people who can sign in: the choices for Account Executive and Solution Engineer."""
+    """Delfina people who can sign in: the choices for Account Executive and Solution Engineer."""
     return repo.staff()  # type: ignore[attr-defined]
 
 
@@ -109,7 +109,7 @@ def update(pov_id: PovId, body: PovPatch, staff: Editor, repo: Repo, is_staff: S
 @router.post("/{pov_id}/team", response_model=Team)
 def assign_team(pov_id: PovId, body: TeamAssign, staff: Editor, repo: Repo, is_staff: StaffCheck):
     """Set (or clear) the plan's Account Executive, Solution Engineer, or both at once. Each
-    person must be Delphina staff. Allowed at any status; it never voids the Sponsor's agreement."""
+    person must be Delfina staff. Allowed at any status; it never voids the Sponsor's agreement."""
     result = assign(repo, pov_id, body, staff.email, is_admin=staff.is_admin, is_staff=is_staff)  # type: ignore[arg-type]
     if result.kind == "not_found":
         raise HTTPException(status_code=404, detail="pov_not_found")

@@ -64,7 +64,7 @@ def team_of(members: list[dict[str, object]]) -> dict[str, str | None]:
 
 def may_edit(*, actor: str, is_admin: bool, owner_email: str, members: list[dict[str, object]]) -> bool:
     """Who may change a PoV: an admin, or the Account Executive or Solution Engineer assigned to it.
-    Other Delphina staff read it but change nothing.
+    Other Delfina staff read it but change nothing.
 
     A plan nobody has been assigned to yet falls back to its owner (the person who created it),
     so a new plan, or one from before assignments existed, is never left without an editor."""
@@ -80,7 +80,7 @@ def may_edit(*, actor: str, is_admin: bool, owner_email: str, members: list[dict
 def investment(
     kickoff: date | None, decision: date | None, start_date: date | None = None, end_date: date | None = None
 ) -> dict[str, object] | None:
-    """Delphina's planned investment in a PoV: team time over the plan's length, as money.
+    """Delfina's planned investment in a PoV: team time over the plan's length, as money.
 
     Length is kickoff to decision (the milestones), else the plan's own start and end dates.
     None when the plan has no usable dates yet, or they are further apart than a PoV runs. Integer arithmetic throughout, hours rounded

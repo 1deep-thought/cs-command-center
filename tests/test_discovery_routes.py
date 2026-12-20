@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from api._lib.auth import require_delphina
+from api._lib.auth import require_delfina
 from api._lib.auth_core import Principal
 from api.discovery_routes import get_discovery_repo
 from api.index import app
@@ -28,7 +28,7 @@ def _clear():
 
 
 def client(repo, email=STAFF):
-    app.dependency_overrides[require_delphina] = lambda: Principal(email=email, is_admin=False)
+    app.dependency_overrides[require_delfina] = lambda: Principal(email=email, is_admin=False)
     app.dependency_overrides[get_discovery_repo] = lambda: repo
     app.dependency_overrides[get_staff_check] = lambda: is_staff
     return TestClient(app)
@@ -53,8 +53,8 @@ def test_create_list_read_change_and_remove_a_session():
     one = f"{URL}/{s['session_id']}"
     assert c.get(one).json()["title"] == "Claims discovery" and c.get(f"{URL}/nope").status_code == 404
 
-    # Anyone at Delphina can change a session, not only whoever made it.
-    other = client(repo, email="eve@delphina.example")
+    # Anyone at Delfina can change a session, not only whoever made it.
+    other = client(repo, email="eve@delfina.example")
     body = {"base_version": 1, "op_id": str(uuid4()), "participants": [{"email": "Priya@acme.example", "name": "Priya Rao"}]}
     changed = other.patch(one, json=body)
     assert changed.status_code == 200 and changed.json()["participants"] == [{"email": "priya@acme.example", "name": "Priya Rao"}]
@@ -71,7 +71,7 @@ def test_create_list_read_change_and_remove_a_session():
     assert other.delete(one, params={"base_version": 2, "op_id": str(uuid4())}).status_code == 204
 
 
-def test_discovery_is_for_delphina_staff_only(monkeypatch):
+def test_discovery_is_for_delfina_staff_only(monkeypatch):
     monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", "client-123")
     for name in ("AUTH_DEV_EMAIL", "VERCEL", "VERCEL_ENV"):
         monkeypatch.delenv(name, raising=False)
@@ -93,9 +93,9 @@ def as_user(repo, email, kind):
     who = Principal(email=email, is_admin=False, kind=kind)
     app.dependency_overrides[require_user] = lambda: who
     if kind == "delphina":
-        app.dependency_overrides[require_delphina] = lambda: who
+        app.dependency_overrides[require_delfina] = lambda: who
     else:
-        app.dependency_overrides.pop(require_delphina, None)  # the real check: a participant is not staff
+        app.dependency_overrides.pop(require_delfina, None)  # the real check: a participant is not staff
     app.dependency_overrides[get_discovery_repo] = lambda: repo
     app.dependency_overrides[get_staff_check] = lambda: is_staff
     return TestClient(app)
@@ -139,7 +139,7 @@ def test_a_session_runs_with_staff_moving_the_hats_and_everyone_adding_points(mo
     assert PRIYA not in str(live) and STAFF not in str(live)
 
     # No staff sign-in on the request: no hat controls, no staff pages. (That a signed-in
-    # non-staff person gets 403 from require_delphina is covered in test_auth_core.) No other session.
+    # non-staff person gets 403 from require_delfina is covered in test_auth_core.) No other session.
     assert priya.post(f"{one}/run", json={"base_version": 9, "op_id": str(uuid4()), "action": "end"}).status_code == 401
     assert priya.get(one).status_code == 401 and priya.get(URL).status_code == 401
     assert priya.get(f"{LIVE}/nope/live").status_code == 404

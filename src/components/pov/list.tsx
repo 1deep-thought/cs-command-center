@@ -26,7 +26,7 @@ export async function PovList() {
   } catch (error) {
     if (error instanceof AuthRequiredError) return <SignInCard expired={error.expired} />;
     if (!(error instanceof NotAuthorizedError)) throw error;
-    // Not Delphina staff: a prospect sees the plans they are invited to; anyone else, no access.
+    // Not Delfina staff: a prospect sees the plans they are invited to; anyone else, no access.
     let mine: GuestPovListItem[];
     try {
       mine = await getGuestPovs();

@@ -1,12 +1,13 @@
-"""Pure auth decisions for Delphina staff (no FastAPI, no BigQuery imports).
+"""Pure auth decisions for Delfina staff (no FastAPI, no BigQuery imports).
 
 Kept dependency-free so the whole flow unit-tests without network or secrets:
 `authenticate` takes the token verifier and the vendor_user lookup as arguments.
 
 Model (docs: "Proof of Value Workspace: Design"):
-- Delphina staff sign in with Google. The API receives the Google ID token as
+- Delfina staff sign in with Google. The API receives the Google ID token as
   `Authorization: Bearer <token>`.
-- Being allowed in means a `vendor_user` row with is_delphina = TRUE. Anyone else
+- Being allowed in means a `vendor_user` row with is_delphina = TRUE (the BigQuery column keeps
+  its old spelling; the code reads it as is_delfina). Anyone else
   with a valid Google token gets 403, never a partial view.
 - Every failure path denies. A lookup error is a 503, never an allow.
 """
@@ -43,13 +44,14 @@ class Principal(BaseModel):
     email: str
     is_admin: bool
     # "prospect": someone from a customer's side, invited to one or more PoVs. Never an admin,
-    # and never accepted by `require_delphina`: only the guest routes take them.
+    # and never accepted by `require_delfina`: only the guest routes take them.
+    # "delphina" is a stored value (BigQuery actor_kind/author_kind rows), so it keeps its old spelling.
     kind: Literal["delphina", "prospect"] = "delphina"
 
 
 class VendorUserRow(BaseModel):
     email: str
-    is_delphina: bool | None = None
+    is_delfina: bool | None = None
     is_admin: bool | None = None
 
 
@@ -101,8 +103,8 @@ def email_from_claims(claims: Mapping[str, object], *, client_id: str) -> str:
 
 
 def principal_for(email: str, row: VendorUserRow | None) -> Principal:
-    if row is None or row.is_delphina is not True:
-        raise AuthError(403, "not_delphina")
+    if row is None or row.is_delfina is not True:
+        raise AuthError(403, "not_delfina")
     return Principal(email=email, is_admin=row.is_admin is True)
 
 
@@ -144,7 +146,7 @@ def _identify(
         except Exception:
             log.exception("vendor_user lookup failed")  # cause stays in logs, never in the response
             raise AuthError(503, "auth_lookup_failed") from None
-        if row is not None and row.is_delphina is True and cache:
+        if row is not None and row.is_delfina is True and cache:
             cache.put(email, row)  # only positive results are cached
     return email, row
 
@@ -157,7 +159,7 @@ def authenticate(
     lookup_vendor_user: Callable[[str], VendorUserRow | None],
     cache: TtlCache[VendorUserRow] | None = None,
 ) -> Principal:
-    """Delphina staff only. Anyone else with a valid Google token gets 403."""
+    """Delfina staff only. Anyone else with a valid Google token gets 403."""
     bypass = dev_bypass_email(env)
     if bypass:
         return Principal(email=bypass, is_admin=True)
@@ -174,14 +176,14 @@ def authenticate_user(
     is_invited: Callable[[str], bool],
     cache: TtlCache[VendorUserRow] | None = None,
 ) -> Principal:
-    """Delphina staff, or a prospect invited to at least one PoV. Staff are recognised first, so
+    """Delfina staff, or a prospect invited to at least one PoV. Staff are recognised first, so
     a staff email is never treated as a prospect. `is_invited(email)` is asked on every request
     (no cache): access ends the moment the invitation does. Not invited: 403 `not_invited`."""
     bypass = dev_bypass_email(env)
     if bypass:
         return Principal(email=bypass, is_admin=True)
     email, row = _identify(authorization, env, verify_token=verify_token, lookup_vendor_user=lookup_vendor_user, cache=cache)
-    if row is not None and row.is_delphina is True:
+    if row is not None and row.is_delfina is True:
         return principal_for(email, row)
     try:
         invited = is_invited(email)

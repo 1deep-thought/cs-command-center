@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CS Command Center",
+  title: "Customer Lifecycle HQ",
   description: "Customer 360 for CS teams: which accounts need you today, and why.",
 };
 

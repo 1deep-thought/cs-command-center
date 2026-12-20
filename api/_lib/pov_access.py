@@ -1,6 +1,6 @@
 """Route guard: who may change a PoV.
 
-Reading is for all Delphina staff. Changing a PoV is for an admin, or the Account Executive or
+Reading is for all Delfina staff. Changing a PoV is for an admin, or the Account Executive or
 Solution Engineer assigned to it (see pov_rules.may_edit). Every route that writes to a PoV
 declares this guard; a test walks the route list and fails if one does not.
 """
@@ -12,7 +12,7 @@ from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Path
 
-from .auth import require_delphina
+from .auth import require_delfina
 from .auth_core import Principal
 from .pov_team import can_edit
 
@@ -26,7 +26,7 @@ def editor_of(get_repo: Callable[..., Any]) -> Callable[..., Principal]:
 
     # Defaults, not Annotated[...]: with postponed annotations FastAPI resolves annotation strings
     # against this module's globals, where the closure variable `get_repo` does not exist.
-    def editor(pov_id: PovId, staff: Principal = Depends(require_delphina), repo: Any = Depends(get_repo)) -> Principal:  # noqa: B008
+    def editor(pov_id: PovId, staff: Principal = Depends(require_delfina), repo: Any = Depends(get_repo)) -> Principal:  # noqa: B008
         if staff.is_admin:
             return staff
         state = repo.team(pov_id)

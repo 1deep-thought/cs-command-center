@@ -5,14 +5,14 @@ No BigQuery or FastAPI imports. Three rules, each in one place:
 1. ACCESS. A prospect is on a PoV when a live `pov_member` row with role 'prospect' points at a
    stakeholder who is still on that plan, still active, and has the same email. Removing the
    invitation, marking the person as left, deleting them or changing their email each end
-   access at once. Drafts are Delphina's working copy: a prospect sees a plan from
+   access at once. Drafts are Delfina's working copy: a prospect sees a plan from
    "collaborating" on.
 2. WHAT THEY SEE. `guest_plan` builds the prospect's copy of a plan from an explicit list of
    fields. Anything not listed is not sent, so a field added to the staff view stays private
    until someone adds it here on purpose. The response models forbid extra fields as a second net.
 3. WHAT THEY CHANGE. Pain points and success criteria, before lock, through request models that
    contain only the fields a prospect may set. Weights, who scores, evidence, results,
-   verification, stakeholders, dates, status and the team are Delphina's.
+   verification, stakeholders, dates, status and the team are Delfina's.
 """
 
 from __future__ import annotations
@@ -108,7 +108,7 @@ class GuestPainPoint(_Guest):
     value_high_minor: int | None
     value_basis: str | None
     value_source: ValueSource | None
-    verified: bool  # that Delphina verified the figure; not who
+    verified: bool  # that Delfina verified the figure; not who
     solve_bucket: SolveBucket | None
     position: float | None
     version: int
@@ -154,7 +154,7 @@ class GuestLink(_Guest):
 
 
 class GuestInvestment(_Guest):
-    """The total only. The hours behind it stay with Delphina."""
+    """The total only. The hours behind it stay with Delfina."""
 
     total_minor: int
     currency: Literal["USD"]
@@ -168,7 +168,7 @@ class GuestPlan(_Guest):
     links: list[GuestLink]
     milestones: list[GuestMilestone]
     investment: GuestInvestment | None
-    team: Team  # their Delphina contacts
+    team: Team  # their Delfina contacts
     # Members' votes on the success criteria: voters by stakeholder and name, never by email.
     votes: Votes | None = None
     can_edit: bool  # pain points and success criteria, until the plan locks
@@ -278,7 +278,7 @@ class GuestCriterionCreate(_GuestWrite):
     is_yes_no: bool = False
 
     def as_staff(self) -> CriterionCreate:
-        return CriterionCreate(**_sent(self))  # weight 0, no scorer: Delphina sets those
+        return CriterionCreate(**_sent(self))  # weight 0, no scorer: Delfina sets those
 
 
 class GuestCriterionPatch(_GuestWrite):
@@ -299,7 +299,7 @@ class GuestCriterionPatch(_GuestWrite):
         return CriterionPatch(**_sent(self))
 
 
-# ------------------------------------------------------------------ inviting (Delphina staff)
+# ------------------------------------------------------------------ inviting (Delfina staff)
 
 
 class AccessIn(BaseModel):
@@ -330,11 +330,11 @@ def invite(
         return AccessResult("invalid", "stakeholder_has_no_email")
     if stakeholder.get("is_active") is not True:
         return AccessResult("invalid", "stakeholder_left")
-    # Delphina people are staff or nothing: a staff email is never also a prospect.
+    # Delfina people are staff or nothing: a staff email is never also a prospect.
     if is_staff is None:
         return AccessResult("invalid", "cannot_check_staff")  # no way to check: refuse
     if is_staff(email):
-        return AccessResult("invalid", "is_delphina_staff")
+        return AccessResult("invalid", "is_delfina_staff")
     if not already_invited:
         write(email)
     return AccessResult("applied")

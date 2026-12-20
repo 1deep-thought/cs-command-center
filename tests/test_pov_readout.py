@@ -62,7 +62,7 @@ def test_template_reads_properly():
     assert problems(body, facts(plan())) == []  # the template passes the same checks
 
 
-GOOD = "Delphina and Acme tested the plan against 1 success criterion. The recorded score is 100 out of 100."
+GOOD = "Delfina and Acme tested the plan against 1 success criterion. The recorded score is 100 out of 100."
 
 
 @pytest.mark.parametrize("text, why", [

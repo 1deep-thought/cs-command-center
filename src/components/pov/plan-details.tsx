@@ -11,7 +11,7 @@ const LABEL = "flex min-w-0 flex-col gap-1 text-[11px] font-medium text-zinc-500
 const ROLES: readonly TeamRole[] = ["ae", "se"];
 
 /** The plan's own details: what it is called, who it is for, which customer account it became,
- * and who at Delphina runs it. Title and prospect are part of the plan, so they freeze at lock;
+ * and who at Delfina runs it. Title and prospect are part of the plan, so they freeze at lock;
  * the account link and the team can change at any time. One Save sends only what changed. */
 export function PlanDetails({
   pov,
@@ -39,7 +39,7 @@ export function PlanDetails({
   const [people, setPeople] = useState<Team>(team);
   const [error, setError] = useState<string | null>(null);
 
-  // Delphina people who can be assigned: undefined while loading, null if the list couldn't be read.
+  // Delfina people who can be assigned: undefined while loading, null if the list couldn't be read.
   const [staff, setStaff] = useState<StaffMember[] | null | undefined>(undefined);
   useEffect(() => {
     let live = true;

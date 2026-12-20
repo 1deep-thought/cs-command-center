@@ -1,7 +1,7 @@
 // Mirrors api/_lib/discovery.py. Change both together.
 //
 // A discovery session is a 30-minute Six Thinking Hats brainstorm with a customer or prospect.
-// It belongs to exactly one customer account or one PoV's prospect. Anyone at Delphina can see
+// It belongs to exactly one customer account or one PoV's prospect. Anyone at Delfina can see
 // and change a session; the customer's people who take part are listed on it by email.
 
 export type SessionStatus = "planned" | "running" | "done";
@@ -92,7 +92,7 @@ export interface SessionPatch {
 
 // ---- the live run (mirrors api/_lib/discovery_live.py)
 //
-// Everyone in the room (Delphina staff and the session's participants) re-reads LiveView every
+// Everyone in the room (Delfina staff and the session's participants) re-reads LiveView every
 // few seconds from /api/guest/discovery/{id}/live. It carries no email addresses.
 
 /** One row of a participant's own list (GET /api/guest/discovery). */
@@ -130,7 +130,7 @@ export interface Chosen {
   next_step: string | null;
 }
 
-/** POST /api/discovery/{id}/ideas/{note_id}/rating (Delphina staff). Replaces that use case's
+/** POST /api/discovery/{id}/ideas/{note_id}/rating (Delfina staff). Replaces that use case's
  * rating; both null clears it. 422 "not_an_idea" | "not_started"; 409 "busy". */
 export interface RatingIn {
   op_id: string;
@@ -138,7 +138,7 @@ export interface RatingIn {
   effort: Level | null;
 }
 
-/** POST /api/discovery/{id}/ideas/{note_id}/choice (Delphina staff). 422 "not_an_idea" |
+/** POST /api/discovery/{id}/ideas/{note_id}/choice (Delfina staff). 422 "not_an_idea" |
  * "not_started" | "too_many"; 409 "busy". */
 export interface ChoiceIn {
   op_id: string;
@@ -183,7 +183,7 @@ export interface NoteIn {
   body: string;
 }
 
-/** POST /api/discovery/{id}/run (Delphina staff). 409 "version_conflict"; 422 "already_started" |
+/** POST /api/discovery/{id}/run (Delfina staff). 409 "version_conflict"; 422 "already_started" |
  * "not_running" | "not_finished". */
 export interface RunControl {
   base_version: number;

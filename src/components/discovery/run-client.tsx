@@ -10,7 +10,7 @@ import { STEPS, type LiveNote, type LiveView, type RunControl, type StepKey } fr
 import { HAT_BANNER, HAT_DOT, HAT_EDGE, STATUS_LABEL } from "./labels";
 import { quadrantOf } from "./outcome";
 
-// The room of a discovery session, the same screen for everyone in it. Delphina staff also get
+// The room of a discovery session, the same screen for everyone in it. Delfina staff also get
 // the hat controls. The screen asks the server for the session every few seconds; that is how
 // a hat change or someone else's point arrives (within a few seconds, not instantly).
 
@@ -237,7 +237,7 @@ export function RunClient({ initial }: { initial: LiveView }) {
             <h1 className="max-w-[40ch] truncate text-[15px] leading-7 font-semibold tracking-tight text-zinc-900 dark:text-zinc-50" title={live.title}>
               {live.title}
             </h1>
-            <span className={`truncate text-xs ${MUTED}`}>{live.company_name} with Delphina</span>
+            <span className={`truncate text-xs ${MUTED}`}>{live.company_name} with Delfina</span>
             <span className={`${BADGE} border-zinc-200 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300`}>{STATUS_LABEL[live.status]}</span>
           </div>
           <Link href={`/discovery/${id}/review`} className={`ml-auto ${BUTTON} inline-flex items-center`}>
@@ -289,7 +289,7 @@ export function RunClient({ initial }: { initial: LiveView }) {
             {live.status === "planned"
               ? control
                 ? "Start it when everyone is in the room. Everyone's screen follows within a few seconds."
-                : `${live.facilitator_name} from Delphina will start it. This page follows on its own; there is nothing to reload.`
+                : `${live.facilitator_name} from Delfina will start it. This page follows on its own; there is nothing to reload.`
               : `${count} ${count === 1 ? "point was" : "points were"} captured. The outcome is on the “Matrix and review” page.`}
           </p>
         </section>
@@ -341,7 +341,7 @@ export function RunClient({ initial }: { initial: LiveView }) {
             </button>
           ) : null}
           <span className={`text-xs ${MUTED}`}>
-            {busy ? "Moving everyone…" : "These move the session for everyone in the room. Anyone at Delphina can use them."}
+            {busy ? "Moving everyone…" : "These move the session for everyone in the room. Anyone at Delfina can use them."}
           </span>
         </div>
       ) : null}
@@ -386,7 +386,7 @@ export function RunClient({ initial }: { initial: LiveView }) {
                     ) : null}
                     <span className={`shrink-0 text-xs ${MUTED}`}>
                       {n.mine ? "You" : n.author_name}
-                      {n.author_kind === "delphina" ? " · Delphina" : ""}
+                      {n.author_kind === "delphina" ? " · Delfina" : ""}
                     </span>
                     {n.mine || control ? (
                       <button type="button" onClick={() => remove(n)} aria-label={`Remove the point “${n.body.slice(0, 60)}”`} className={`shrink-0 text-xs ${LINK}`}>

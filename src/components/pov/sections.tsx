@@ -181,10 +181,10 @@ export function Summary({ plan }: { plan: PlanView }) {
           {unvalued > 0 ? <Flag tone={`whitespace-nowrap ${WARN}`}>{unvalued} without a value</Flag> : null}
         </span>
       </div>
-      {/* The other half of the pair: what Delphina puts in. Same weight as its neighbour, no
+      {/* The other half of the pair: what Delfina puts in. Same weight as its neighbour, no
           colour, no hourly rate: it should read as commitment, not as an invoice. */}
       <div className={`${KPI_CELL} min-w-0`}>
-        <span className={KPI_LABEL}>{pov.status === "decided" ? "Delphina invested" : "Delphina is investing"}</span>
+        <span className={KPI_LABEL}>{pov.status === "decided" ? "Delfina invested" : "Delfina is investing"}</span>
         <span className={KPI_VALUE}>{investment ? `about ${formatInvestment(investment.total_minor)}` : DASH}</span>
         {/* Wraps instead of truncating: "at no charge to you" must always be readable. */}
         <span className={`mt-1 block min-h-4 text-xs leading-4 ${MUTED}`}>
@@ -267,7 +267,7 @@ export function LockedBanner({
         {pov.status === "decided"
           ? `Decided${pov.decision ? `: ${DECISION_LABEL[pov.decision]}` : ""}. Read-only`
           : guest
-            ? "Plan locked. Delphina records a result for each criterion, then the decision"
+            ? "Plan locked. Delfina records a result for each criterion, then the decision"
             : "Plan locked. Enter a result for each criterion, then record the decision"}
       </span>
       {readout ? (
@@ -334,7 +334,7 @@ export function Stakeholders({
   items: Stakeholder[];
   edit: Edit;
   state: SectionState;
-  /** Delphina's view: an "Access" column saying who can sign in. */
+  /** Delfina's view: an "Access" column saying who can sign in. */
   access?: AccessControl | null;
   /** A prospect's view: no email addresses. */
   guest?: boolean;
@@ -555,7 +555,7 @@ function PainPointRow({
   const [open, setOpen] = useState(false);
   const covered = links.filter((l) => l.pain_point_id === p.pain_point_id).length;
   const valued = p.value_low_minor !== null && p.value_high_minor !== null;
-  // Changing a figure voids its verification, which is Delphina's to give: a prospect reads a verified value.
+  // Changing a figure voids its verification, which is Delfina's to give: a prospect reads a verified value.
   const fixedValue = guest && p.value_source === "verified";
   const patch = (changes: Record<string, unknown>) => edit?.patch("pain_point", p.pain_point_id, changes);
   const source =
@@ -660,7 +660,7 @@ export function PainPoints({
   currency: string;
   edit: Edit;
   state: SectionState;
-  /** A prospect is editing: they describe and value pain points; verifying is Delphina's. */
+  /** A prospect is editing: they describe and value pain points; verifying is Delfina's. */
   guest?: boolean;
 }) {
   const max = Math.max(0, ...items.map((p) => p.position ?? 0));
@@ -833,14 +833,14 @@ function CriterionRow({
   showResults: boolean;
   /** Set while results can still be entered (locked, not yet decided). */
   results: Edit;
-  /** A prospect is editing: wording and target are theirs; weight, scorer, evidence and links are Delphina's. */
+  /** A prospect is editing: wording and target are theirs; weight, scorer, evidence and links are Delfina's. */
   guest: boolean;
   votes: Votes | null;
   voting: Voting | null;
 }) {
   const suggested = votes?.by_criterion.find((v) => v.criterion_id === c.criterion_id)?.suggested_weight ?? null;
   const patch = (changes: Record<string, unknown>) => edit?.patch("criterion", c.criterion_id, changes);
-  const full = guest ? null : edit; // the controls only Delphina has
+  const full = guest ? null : edit; // the controls only Delfina has
   const removable = edit && (!guest || (c as Criterion & { mine?: boolean }).mine === true);
   const linked = new Set(links.filter((l) => l.criterion_id === c.criterion_id).map((l) => l.pain_point_id));
   const solves = painPoints.filter((p) => linked.has(p.pain_point_id));

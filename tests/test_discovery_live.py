@@ -30,7 +30,7 @@ def move(repo, sid, action, step=None, at=T0, version=None):
 def test_staff_and_listed_participants_have_a_seat_nobody_else():
     repo, sid = room()
     row = repo.live(sid)
-    assert seat(row, "Dana@Delphina.example", True).can_control is True
+    assert seat(row, "Dana@Delfina.example", True).can_control is True
     p = seat(row, " Priya@Acme.example ", False)
     assert (p.name, p.kind, p.can_control) == ("Priya Rao", "participant", False)
     assert seat(row, "stranger@acme.example", False) is None

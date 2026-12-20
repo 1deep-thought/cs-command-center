@@ -44,7 +44,7 @@ export interface GuestPainPoint {
   value_high_minor: number | null;
   value_basis: string | null;
   value_source: ValueSource | null;
-  /** Delphina verified the figure (not who). */
+  /** Delfina verified the figure (not who). */
   verified: boolean;
   solve_bucket: SolveBucket | null;
   position: number | null;
@@ -95,7 +95,7 @@ export interface GuestPlan {
   milestones: GuestMilestone[];
   /** The total only. */
   investment: { total_minor: number; currency: "USD" } | null;
-  /** Their Delphina contacts. */
+  /** Their Delfina contacts. */
   team: Team;
   /** Members' votes on the success criteria (voters by stakeholder and name, never by email). */
   votes: import("./pov-votes").Votes | null;

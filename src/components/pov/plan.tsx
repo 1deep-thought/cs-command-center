@@ -28,7 +28,7 @@ export async function PovPlan({ params }: { params: Promise<{ id: string }> }) {
   } catch (error) {
     if (error instanceof AuthRequiredError) return <SignInCard expired={error.expired} />;
     if (!(error instanceof NotAuthorizedError)) throw error;
-    // Not Delphina staff: perhaps a prospect invited to this plan. The guest API answers 404
+    // Not Delfina staff: perhaps a prospect invited to this plan. The guest API answers 404
     // for a plan they are not on, and 403 for someone invited to nothing at all.
     try {
       guest = await getGuestPlan(id);

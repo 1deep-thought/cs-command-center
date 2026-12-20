@@ -1,4 +1,4 @@
-# CS Command Center
+# Customer Lifecycle HQ
 
 Internal Customer Success workspace. See `CLAUDE.md` for architecture and guardrails,
 and `docs/specs/health-renewals.md` for the Health & Renewals business spec.

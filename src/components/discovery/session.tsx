@@ -21,7 +21,7 @@ export async function DiscoverySession({ params }: { params: Promise<{ id: strin
     if (!(error instanceof NotAuthorizedError)) throw error;
     notStaff = true;
   }
-  // Preparing is Delphina's. Anyone else goes to the session's room, which checks their place in it.
+  // Preparing is Delfina's. Anyone else goes to the session's room, which checks their place in it.
   if (notStaff) redirect(/^[A-Za-z0-9_-]{1,64}$/.test(id) ? `/discovery/${id}/run` : "/discovery");
   if (session === null) {
     return (

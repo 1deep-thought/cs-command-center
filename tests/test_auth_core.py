@@ -20,14 +20,14 @@ def good_claims(**over):
     return {
         "iss": "https://accounts.google.com",
         "aud": CLIENT_ID,
-        "email": "Staff@Delphina.example",
+        "email": "Staff@Delfina.example",
         "email_verified": True,
         **over,
     }
 
 
-def staff(is_delphina=True, is_admin=False):
-    return VendorUserRow(email="staff@delphina.example", is_delphina=is_delphina, is_admin=is_admin)
+def staff(is_delfina=True, is_admin=False):
+    return VendorUserRow(email="staff@delfina.example", is_delfina=is_delfina, is_admin=is_admin)
 
 
 def run(header="Bearer tok", env=ENV, claims=None, row=None, cache=None, verify_raises=False, lookup_raises=False):
@@ -50,19 +50,19 @@ def status_of(**kw) -> tuple[int, str]:
     return e.value.status, e.value.code
 
 
-def test_delphina_user_is_allowed_and_email_normalised():
+def test_delfina_user_is_allowed_and_email_normalised():
     p = run(row=staff(is_admin=True))
-    assert p.email == "staff@delphina.example"
+    assert p.email == "staff@delfina.example"
     assert p.is_admin is True
 
 
-def test_non_admin_delphina_user_is_allowed():
+def test_non_admin_delfina_user_is_allowed():
     assert run(row=staff(is_admin=False)).is_admin is False
 
 
-@pytest.mark.parametrize("row", [None, staff(is_delphina=False), staff(is_delphina=None)])
-def test_valid_google_user_not_marked_delphina_is_403(row):
-    assert status_of(row=row) == (403, "not_delphina")
+@pytest.mark.parametrize("row", [None, staff(is_delfina=False), staff(is_delfina=None)])
+def test_valid_google_user_not_marked_delfina_is_403(row):
+    assert status_of(row=row) == (403, "not_delfina")
 
 
 def test_missing_and_malformed_authorization_are_401():
@@ -98,20 +98,20 @@ def test_missing_client_id_is_503():
 
 
 def test_dev_bypass_works_only_off_vercel():
-    env = {"AUTH_DEV_EMAIL": "Me@Delphina.example"}
-    assert dev_bypass_email(env) == "me@delphina.example"
+    env = {"AUTH_DEV_EMAIL": "Me@Delfina.example"}
+    assert dev_bypass_email(env) == "me@delfina.example"
     assert dev_bypass_email({**env, "VERCEL": "1"}) is None
     assert dev_bypass_email({**env, "VERCEL_ENV": "preview"}) is None
     assert dev_bypass_email({}) is None
 
 
 def test_dev_bypass_skips_token_and_lookup():
-    p = authenticate(None, {"AUTH_DEV_EMAIL": "me@delphina.example"}, verify_token=None, lookup_vendor_user=None)
-    assert p.email == "me@delphina.example" and p.is_admin
+    p = authenticate(None, {"AUTH_DEV_EMAIL": "me@delfina.example"}, verify_token=None, lookup_vendor_user=None)
+    assert p.email == "me@delfina.example" and p.is_admin
 
 
 def test_bypass_is_ignored_on_vercel_even_when_set():
-    env = {"AUTH_DEV_EMAIL": "me@delphina.example", "VERCEL": "1"}
+    env = {"AUTH_DEV_EMAIL": "me@delfina.example", "VERCEL": "1"}
     with pytest.raises(AuthError) as e:
         authenticate(None, env, verify_token=lambda t, c: {}, lookup_vendor_user=lambda e: None)
     assert e.value.code == "auth_not_configured"

@@ -14,7 +14,7 @@ summary at its top, in two ways:
 
 What is sent to the model is exactly `facts(plan)`: the plan's title, the prospect's company
 name, pain point titles and yearly values, success criteria with weights and results, the
-scores, the dates and Delphina's investment estimate. No stakeholder, owner or author field is
+scores, the dates and Delfina's investment estimate. No stakeholder, owner or author field is
 sent, and email addresses are removed from the free text. (Free text can still name a person
 if someone typed a name into a title.)
 """
@@ -100,7 +100,7 @@ def facts(plan: dict[str, Any]) -> dict[str, Any]:
     return {
         "title": _text(_get(pov, "title")),
         "prospect": _text(_get(pov, "prospect_name")),
-        "vendor": "Delphina",
+        "vendor": "Delfina",
         "kickoff": _day(due.get("kickoff") or _get(pov, "start_date")),
         "decision_due": _day(due.get("decision") or _get(pov, "end_date")),
         "recorded_score": _num(weighted_score(criteria)),
@@ -120,13 +120,13 @@ def facts(plan: dict[str, Any]) -> dict[str, Any]:
                 "title": _text(p.get("title")),
                 "yearly_value_low": _money(p.get("value_low_minor"), currency),
                 "yearly_value_high": _money(p.get("value_high_minor"), currency),
-                "value_verified_by_delphina": p.get("value_source") == "verified",
+                "value_verified_by_delfina": p.get("value_source") == "verified",
             }
             for p in plan["pain_points"]
         ],
         "yearly_value_total_low": _money(sum(int(p["value_low_minor"]) for p in valued), currency) if valued else None,
         "yearly_value_total_high": _money(sum(int(p["value_high_minor"]) for p in valued), currency) if valued else None,
-        "delphina_investment_estimate": _money(investment["total_minor"], str(investment["currency"])) if investment else None,
+        "delfina_investment_estimate": _money(investment["total_minor"], str(investment["currency"])) if investment else None,
     }
 
 
